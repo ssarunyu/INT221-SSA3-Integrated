@@ -5,19 +5,33 @@ function selectToken() {
     // Time in select
     const nowTime = Math.floor(Date.now() / 1000)
     if(token) {
+        // Expired
         if(payload.exp < nowTime) {
-            if(token.refresh_token) {
-                console.log(token.refresh_token)
-                return token.refresh_token
-            } else {
-                console.error('BE error cant find refresh token')
-            }
+            // NOTE: Fetch /token to get refresh token
+            const res = fetchToken(import.meta.env.VITE_BASE_URL + '/token')
+            return res
         } else {
-            console.log(token.access_token)
-            return token.access_token
+            // This else mean not expired yet
+            console.log('not expired')
         }
     } else {
-        console.error('401 doesnt have token')
+        console.error('401 doesnt have token BE error')
+    }
+}
+
+// Function to fetch
+async function fetchToken(url) {
+    const token = JSON.parse(localStorage.getItem('token'))
+    try {
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${token.access_token}`
+            }
+        })
+        console.log(res)
+    } catch (error) {
+        console.log(error)
     }
 }
 

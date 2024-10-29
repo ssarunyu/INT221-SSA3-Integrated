@@ -1,5 +1,6 @@
 import router from '@/router';
 import { jwtDecode } from "jwt-decode";
+import { selectToken } from './selectToken';
 
 async function postBoard(url, newBoard) {
     const token = JSON.parse(localStorage.getItem('token'))
@@ -87,12 +88,12 @@ async function getData(url) {
             method: "GET",
             headers: tokenHeader
         })
+        // TODO: Refresh token
         if(response.status === 401) {
-            if(token.refresh_token) {
-                localStorage.setItem('token', JSON.stringify({ access_token: token.refresh_token }))
-            } else {
-                router.push({ name: 'Login' })
-            }
+            console.log('401 from get')
+            const refresh_token = await selectToken()
+            console.log(refresh_token)
+            // TODO: set new token to localStorage
         }
         // Auth but not owner of that board
         if(response.status === 403) {
