@@ -11,45 +11,44 @@
   const showAddBoardPopup = ref(false)
   const showUserInfoPopup = ref(false)
   const justLoggedIn = ref(false)
-  const isFetchingBoards = ref(false);
+  const isFetchingBoards = ref(false)
 
   const fetchBoards = async () => {
-  if (!userAuthItem) {
-    router.push({ name: "Login" });
-    return;
-  }
+    if (!userAuthItem) {
+      router.push({ name: "Login" })
+      return
+    }
 
-  isFetchingBoards.value = true; // Set fetching to true
-  try {
-    boards.value = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards`);
-
-    // Debug data type
-    console.log('board.value', typeof boards.value, boards.value)
-
-    // Redirect only if just logged in and if we're not coming back from 'Home'
-    // if (boards.value.length > 0) {
-    //   router.push({ name: 'Home', params: { boardId: boards.value.personalBoards[0] } })
-    // }
-  } catch (error) {
-    console.error("Error fetching boards:", error);
-  } finally {
-    isFetchingBoards.value = false; // Set fetching to false regardless of success or failure
-  }
-};
-
-
-onMounted(async () => {
-  justLoggedIn.value = true;
-
-  // ตรวจสอบว่า route มาจากหน้าไหน
-  if (router.name !== "Home") {
+    isFetchingBoards.value = true // Set fetching to true
     try {
-      await fetchBoards();
+      boards.value = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards`)
+
+      // Debug data type
+      console.log("board.value", typeof boards.value, boards.value)
+
+      // Redirect only if just logged in and if we're not coming back from 'Home'
+      // if (boards.value.length > 0) {
+      //   router.push({ name: 'Home', params: { boardId: boards.value.personalBoards[0] } })
+      // }
     } catch (error) {
-      console.error("Error during mounted hook:", error);
+      console.error("Error fetching boards:", error)
+    } finally {
+      isFetchingBoards.value = false // Set fetching to false regardless of success or failure
     }
   }
-});
+
+  onMounted(async () => {
+    justLoggedIn.value = true
+
+    // ตรวจสอบว่า route มาจากหน้าไหน
+    if (router.name !== "Home") {
+      try {
+        await fetchBoards()
+      } catch (error) {
+        console.error("Error during mounted hook:", error)
+      }
+    }
+  })
 
   const openAddBoardPopup = () => {
     showAddBoardPopup.value = true
@@ -106,10 +105,8 @@ onMounted(async () => {
         + Add New Board
       </div>
 
-            <!-- Show loading spinner or message -->
-            <div v-if="isFetchingBoards" class="text-gray-600">
-        Loading boards...
-      </div>
+      <!-- Show loading spinner or message -->
+      <div v-if="isFetchingBoards" class="text-gray-600">Loading boards...</div>
     </div>
 
     <!-- CARDS SECTION -->
@@ -125,14 +122,14 @@ onMounted(async () => {
             class="flex items-center justify-between p-6"
           >
             <div>
-              <a href="#">
+              <div>
                 <h5 class="text-xl font-semibold tracking-tight text-gray-800">
                   {{ board.boardName }}
                 </h5>
                 <p class="text-sm font-medium text-gray-600">
                   Status: {{ board.visibility }}
                 </p>
-              </a>
+              </div>
             </div>
             <div class="flex flex-col items-center rounded">
               <h5 class="my-1 text-xs text-gray-500">Total Tasks</h5>

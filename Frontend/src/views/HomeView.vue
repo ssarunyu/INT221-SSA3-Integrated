@@ -19,12 +19,14 @@ const allTasks = ref([])
 const allStatuses = ref([])
 const boardDetail = ref()
 const fetch = async() => {
+
+    try {
     // Fetch task
     const allTask = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${route.params.boardId}/tasks`)
     if(allTask !== undefined) {
         allTasks.value.push(...allTask)
-    }
-
+    } 
+    
     // Fetch status
     const allStatus = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${route.params.boardId}/statuses`)
     if(allStatus !== undefined) {
@@ -34,6 +36,10 @@ const fetch = async() => {
     // Fetch that board detail
     const responseBoardDetail = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${route.params.boardId}`)
     boardDetail.value = responseBoardDetail
+    } catch (error) {
+    console.error("Error fetching tasks:", error);
+    toastHandle.value = {type: 'error', status: true, message: 'Failed to load tasks'};
+}
 }
 
 watch(allTasks.value, (newItems) => {
@@ -206,30 +212,30 @@ console.log('is owner on homeview', isOwner.value)
     <DeletePopup v-show="deletePopupStatus" v-if="deleteTarget" :deleteItem="deleteTarget" @close="deletePopupStatus = false" @confirm="deleteConfirm()"/>
     <div class="w-full min-h-screen">
         <!-- Nav -->
-        <div class="flex justify-between items-center bg-slate-800 p-5">
-            <h1 class="font-bold text-2xl text-white">ITBKK SSA3 Taskboard</h1>
+        <div class="flex items-center justify-between p-5 bg-slate-800">
+            <h1 class="text-2xl font-bold text-white">ITBKK SSA3 Taskboard</h1>
             <!-- NOTE: Load Data from 'payload' -->
             <div v-if="userAuthItem" class="text-right text-white">
                 <h1 class="font-semibold">{{ userAuthItem.name }}</h1>
                 <h1 class="text-xs">{{ userAuthItem.email }}</h1>
             </div>
         </div>
-        <div class="flex flex-col space-y-4 p-5">
+        <div class="flex flex-col p-5 space-y-4">
             <!-- Filter -->
             <!-- <div class="flex">
                 <div class="itbkk-status-filter dropdown dropdown-bottom">
-                    <div tabindex="0" role="button" class="btn m-1">Filter Tasks</div>
+                    <div tabindex="0" role="button" class="m-1 btn">Filter Tasks</div>
                     <ul tabindex="0" class="dropdown-content z-[1] menu p-2 shadow bg-white rounded-box w-52">
-                        <div class="text-blue-500 underline flex justify-end w-full my-2">
+                        <div class="flex justify-end w-full my-2 text-blue-500 underline">
                             <p class="cursor-pointer" @click="clearFilter">Clear all</p>
                         </div>
-                        <div v-for="status in allStatusArr" class="flex justify-between p-2 rounded duration-300 hover:bg-gray-100 ">
+                        <div v-for="status in allStatusArr" class="flex justify-between p-2 duration-300 rounded hover:bg-gray-100 ">
                             <button class="itbkk-status-choice" @click="submitFilter(status.name)">{{ status.name }}</button> 
                         </div>
                     </ul>
                 </div>
-                <div class="flex items-center space-x-3 ml-4">
-                    <div v-for="status in filterSelect" class="px-5 py-2 rounded bg-blue-200">
+                <div class="flex items-center ml-4 space-x-3">
+                    <div v-for="status in filterSelect" class="px-5 py-2 bg-blue-200 rounded">
                         {{ status }}
                         <font-awesome-icon class="cursor-pointer" @click="removeFilter(status)" icon="fa-solid fa-xmark" />
                     </div>
@@ -237,51 +243,51 @@ console.log('is owner on homeview', isOwner.value)
             </div> -->
             <!-- Status Page button -->
             <div class="flex justify-end">
-                <div class="itbkk-manage-status cursor-pointer px-5 py-3 bg-slate-300 rounded" @click="router.push({name: 'StatusView'})">Status Page</div>
+                <div class="px-5 py-3 rounded cursor-pointer itbkk-manage-status bg-slate-300" @click="router.push({name: 'StatusView'})">Status Page</div>
             </div>
             <div v-if="boardDetail">
                 <!-- Toggle visibility button -->
                 <div class="relative flex">
                     <input type="checkbox" class="absolute opacity-0" />
                     <button
-                        class="itbkk-board-visibility disabled disabled:cursor-not-allowed w-12 h-6 bg-gray-300 rounded-full cursor-pointer transition duration-200"
+                        class="w-12 h-6 transition duration-200 bg-gray-300 rounded-full cursor-pointer itbkk-board-visibility disabled disabled:cursor-not-allowed"
                         :class="{'bg-green-500': !isPrivate}"
                         :disabled="!isOwner"
                         @click="changeVisi"
                     >
-                        <div class="w-6 h-6 bg-white rounded-full shadow-md transform transition duration-200" :style="isPrivate ? 'transform: translateX(0)' : 'transform: translateX(100%);'"></div>
+                        <div class="w-6 h-6 transition duration-200 transform bg-white rounded-full shadow-md" :style="isPrivate ? 'transform: translateX(0)' : 'transform: translateX(100%);'"></div>
                     </button>
                     <p class="ml-3">{{ isPrivate ? 'Private' : 'Public' }} Board</p>
                 </div>
-                <p class="text-center text-2xl font-bold">{{ boardDetail.boardName }}</p>
+                <p class="text-2xl font-bold text-center">{{ boardDetail.boardName }}</p>
             </div>
             <!-- Head of table -->
-            <div class="flex w-full items-center justify-between font-xl font-bold text-white p-3 bg-slate-600">
+            <div class="flex items-center justify-between w-full p-3 font-bold text-white font-xl bg-slate-600">
                 <p>Title</p>
                 <p>Assignees</p>
                 <div class="flex items-center space-x-1">
                     <p>Status</p>
-                    <!-- <div @click="changeSortStage()" class="p-2 cursor-pointer transition duration-300"> -->
+                    <!-- <div @click="changeSortStage()" class="p-2 transition duration-300 cursor-pointer"> -->
                         <!-- <font-awesome-icon class="itbkk-status-sort" v-if="sortIcon" :icon="sortIcon" /> -->
                     <!-- </div> -->
                 </div>
             </div>
             <!-- Add task button -->
-            <div class="w-full flex flex-col justify-center items-center space-y-5">
+            <div class="flex flex-col items-center justify-center w-full space-y-5">
                 <button @click="router.push({ name: 'AddTask' })"
-                class="itbkk-button-add disabled disabled:cursor-not-allowed w-full rounded-md p-5 bg-slate-200 text-slate-500 cursor-pointer duration-300 hover:bg-slate-300 hover:text-slate-700"
+                class="w-full p-5 duration-300 rounded-md cursor-pointer itbkk-button-add disabled disabled:cursor-not-allowed bg-slate-200 text-slate-500 hover:bg-slate-300 hover:text-slate-700"
                 :disabled="!isOwner"
                 >
                     + Add New Task
                 </button>
             <Toast :toastObject="toastHandle" @close="toastHandle.status = false"/>
             <!-- Each element -->
-            <div v-for="item in allTasks" :key="item.id" class="itbkk-item relative flex items-center justify-between w-full p-3 rounded border">
+            <div v-for="item in allTasks" :key="item.id" class="relative flex items-center justify-between w-full p-3 border rounded itbkk-item">
                 <div class="absolute left-0 w-1 h-10" :class="`bg-[${item.status.statusColor}]`"></div>
                 <div class="flex items-center space-x-3">
                     <div>
                         <div class="dropdown itbkk-button-action">
-                            <p tabindex="0" role="button" class=" btn m-1 border-none font-bold text-2xl">
+                            <p tabindex="0" role="button" class="m-1 text-2xl font-bold border-none btn">
                                 :
                             </p>
                             <ul tabindex="0" class="dropdown-content z-[1] menu p-2 shadow bg-white rounded-box w-40">
@@ -307,7 +313,7 @@ console.log('is owner on homeview', isOwner.value)
                             {{ item.id }}
                         </p>
                         <div class="w-full">
-                            <p @click="router.push({ name: 'TaskDetail', params: { detailId: item.id }})" class="itbkk-title break-all font-bold text-xl duration-200 cursor-pointer hover:text-gray-700">
+                            <p @click="router.push({ name: 'TaskDetail', params: { detailId: item.id }})" class="text-xl font-bold break-all duration-200 cursor-pointer itbkk-title hover:text-gray-700">
                                 {{ item.title }}
                             </p>
                             <p class="itbkk-assignees" :class="item.assignees === null ? 'italic text-gray-500' : ''">
@@ -316,7 +322,7 @@ console.log('is owner on homeview', isOwner.value)
                         </div>
                     </div>
                     <div>
-                        <p class="itbkk-status px-4 py-2 rounded shadow-md" :style="{ backgroundColor: item.status.statusColor }">
+                        <p class="px-4 py-2 rounded shadow-md itbkk-status" :style="{ backgroundColor: item.status.statusColor }">
                             {{ item.status.name }}
                         </p>
                     </div>

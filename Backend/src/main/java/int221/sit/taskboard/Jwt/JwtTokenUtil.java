@@ -83,7 +83,7 @@ public class JwtTokenUtil implements Serializable {
     }
 
     // Method เพื่อสร้าง refresh token โดยใช้ข้อมูลจาก token หลัก
-    public String gerarRefreshToken(Users userInfo) {
+    public String generateRefreshToken(Users userInfo) {
         Map<String, Object> refreshClaims = new HashMap<>();
         refreshClaims.put("oid", userInfo.getUserId());
 
@@ -104,6 +104,7 @@ public class JwtTokenUtil implements Serializable {
 
     public String generateTokenWithClaims(Users userInfo) {
         Map<String, Object> newClaims = new HashMap<>();
+        newClaims.put("sub", userInfo.getUsername());   
         newClaims.put("oid", userInfo.getUserId());
         newClaims.put("name", userInfo.getName());
         newClaims.put("email", userInfo.getEmail());

@@ -65,7 +65,7 @@ public class AuthController {
             }
 
             String token = jwtTokenUtil.generateToken(user);
-            String refreshToken = jwtTokenUtil.gerarRefreshToken(user);
+            String refreshToken = jwtTokenUtil.generateRefreshToken(user);
             ResponseToken responseToken = new ResponseToken(token, refreshToken);
 
             return ResponseEntity.ok(responseToken);
@@ -98,9 +98,11 @@ public class AuthController {
             }
 
             String accessToken = jwtTokenUtil.generateTokenWithClaims(user);
+            String newRefreshToken = jwtTokenUtil.generateRefreshToken(user);
 
             Map<String, Object> responseBody = new HashMap<>();
             responseBody.put("access_token", accessToken);
+            responseBody.put("refresh_token", newRefreshToken);
 
             return ResponseEntity.ok(responseBody);
         } catch (ExpiredJwtException e) {

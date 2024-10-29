@@ -4,7 +4,7 @@ import { selectToken } from './selectToken';
 
 async function postBoard(url, newBoard) {
     const token = JSON.parse(localStorage.getItem('token'))
-    if(token) {
+    if (token) {
         try {
             const response = await fetch(url, {
                 method: 'POST',
@@ -14,11 +14,12 @@ async function postBoard(url, newBoard) {
                 },
                 body: JSON.stringify(newBoard)
             })
-            if(response.status === 401) {
+            if (response.status === 401) {
                 localStorage.removeItem('token')
                 localStorage.removeItem('payload')
                 router.push({ name: 'Login' })
             }
+
             const result = await response.json();
             return { status: response.status, data: result };
         } catch (error) {
@@ -30,7 +31,7 @@ async function postBoard(url, newBoard) {
     }
 }
 
-async function postBoardId(url,boardId,id){
+async function postBoardId(url, boardId, id) {
     const finalURL = `${url}/${id}`
     const token = JSON.parse(localStorage.getItem('token'))
     try {
@@ -40,7 +41,7 @@ async function postBoardId(url,boardId,id){
                 'Authorization': `Bearer ${token.access_token}`
             }
         })
-        if(response.status === 401) {
+        if (response.status === 401) {
             localStorage.removeItem('token')
             localStorage.removeItem('payload')
             router.push({ name: 'Login' })
@@ -49,7 +50,7 @@ async function postBoardId(url,boardId,id){
         return result
     } catch (error) {
         console.log(error)
-    }  
+    }
 }
 
 async function getBoardId(url, id) {
@@ -62,7 +63,7 @@ async function getBoardId(url, id) {
                 'Authorization': `Bearer ${token.access_token}`
             }
         })
-        if(response.status === 401) {
+        if (response.status === 401) {
             localStorage.removeItem('token')
             localStorage.removeItem('payload')
             router.push({ name: 'Login' })
@@ -71,7 +72,7 @@ async function getBoardId(url, id) {
         return result
     } catch (error) {
         console.log(error)
-    }  
+    }
 }
 
 async function getData(url) {
@@ -82,21 +83,28 @@ async function getData(url) {
     if (token) {
         tokenHeader.append('Authorization', `Bearer ${token.access_token}`)
     }
-    
+
     try {
         const response = await fetch(url, {
             method: "GET",
             headers: tokenHeader
         })
         // TODO: Refresh token
-        if(response.status === 401) {
-            console.log('401 from get')
-            const refresh_token = await selectToken()
-            console.log(refresh_token)
-            // TODO: set new token to localStorage
+        if (response.status === 401) {
+            console.log('401 from get');
+            const newToken = await selectToken();
+            if (newToken) {
+                return getData(url); // Retry with new token
+            } else {
+                localStorage.removeItem('token');
+                localStorage.removeItem('payload');
+                localStorage.removeItem('accessToken');
+                localStorage.removeItem('refreshToken');
+                router.push({ name: 'Login' });
+            }
         }
         // Auth but not owner of that board
-        if(response.status === 403) {
+        if (response.status === 403) {
             window.alert('Access denied, you do not have permission to view this page.')
             router.push({ name: 'Login' })
         }
@@ -113,7 +121,7 @@ async function deleteBoardId(url, id) {
         const response = await fetch(finalURL, {
             method: "DELETE",
         })
-        if(response.status === 401) {
+        if (response.status === 401) {
             localStorage.removeItem('token')
             localStorage.removeItem('payload')
             router.push({ name: 'Login' })
@@ -121,7 +129,7 @@ async function deleteBoardId(url, id) {
         return response
     } catch (error) {
         console.log(error)
-    }  
+    }
 }
 
 async function updateBoardId(url, task, id) {
@@ -134,7 +142,7 @@ async function updateBoardId(url, task, id) {
             },
             body: JSON.stringify(task)
         })
-        if(response.status === 401) {
+        if (response.status === 401) {
             localStorage.removeItem('token')
             localStorage.removeItem('payload')
             router.push({ name: 'Login' })
@@ -142,7 +150,7 @@ async function updateBoardId(url, task, id) {
         return response
     } catch (error) {
         console.log(error)
-    }  
+    }
 }
 
 async function getDataById(url, id) {
@@ -155,7 +163,7 @@ async function getDataById(url, id) {
                 'Authorization': `Bearer ${token.access_token}`
             }
         })
-        if(response.status === 401) {
+        if (response.status === 401) {
             localStorage.removeItem('token')
             localStorage.removeItem('payload')
             router.push({ name: 'Login' })
@@ -164,7 +172,7 @@ async function getDataById(url, id) {
         return result
     } catch (error) {
         console.log(error)
-    }  
+    }
 }
 
 async function postData(url, task) {
@@ -179,14 +187,14 @@ async function postData(url, task) {
             },
             body: JSON.stringify(task)
         })
-        if(response.status === 401) {
-            if(token.refresh_token) {
+        if (response.status === 401) {
+            if (token.refresh_token) {
                 localStorage.setItem('token', JSON.stringify({ access_token: token.refresh_token }))
             } else {
                 router.push({ name: 'Login' })
             }
         }
-        if(response.status === 401) {
+        if (response.status === 401) {
             localStorage.removeItem('token')
             localStorage.removeItem('payload')
             router.push({ name: 'Login' })
@@ -194,13 +202,13 @@ async function postData(url, task) {
         return response
     } catch (error) {
         console.log(error)
-    }  
+    }
 }
 
 async function updateData(url, task, id) {
     const token = JSON.parse(localStorage.getItem('token'))
     const finalURL = `${url}/${id}`
-    if(token) {
+    if (token) {
         try {
             const response = await fetch(finalURL, {
                 method: "PUT",
@@ -210,7 +218,7 @@ async function updateData(url, task, id) {
                 },
                 body: JSON.stringify(task)
             })
-            if(response.status === 401) {
+            if (response.status === 401) {
                 localStorage.removeItem('token')
                 localStorage.removeItem('payload')
                 router.push({ name: 'Login' })
@@ -218,7 +226,7 @@ async function updateData(url, task, id) {
             return response
         } catch (error) {
             console.log(error)
-        }  
+        }
     } else {
         router.push({ name: 'Login' })
     }
@@ -234,7 +242,7 @@ async function deleteData(url, id) {
                 'Authorization': `Bearer ${token.access_token}`
             }
         })
-        if(response.status === 401) {
+        if (response.status === 401) {
             localStorage.removeItem('token')
             localStorage.removeItem('payload')
             router.push({ name: 'Login' })
@@ -242,13 +250,13 @@ async function deleteData(url, id) {
         return response
     } catch (error) {
         console.log(error)
-    }  
+    }
 }
 
 async function transferData(url, oldId, newId) {
     const token = JSON.parse(localStorage.getItem('token'))
     const finalURL = `${url}/${oldId}/${newId}`
-    if(token) {
+    if (token) {
         try {
             const response = await fetch(finalURL, {
                 method: "DELETE",
@@ -256,7 +264,7 @@ async function transferData(url, oldId, newId) {
                     'Authorization': `Bearer ${token.access_token}`
                 }
             })
-            if(response.status === 401) {
+            if (response.status === 401) {
                 localStorage.removeItem('token')
                 localStorage.removeItem('payload')
                 router.push({ name: 'Login' })
@@ -264,7 +272,7 @@ async function transferData(url, oldId, newId) {
             return response
         } catch (error) {
             console.log(error)
-        }  
+        }
     } else {
         router.push({ name: 'Login' })
     }
@@ -273,7 +281,7 @@ async function transferData(url, oldId, newId) {
 async function patchVisi(url, boardId, type) {
     const token = JSON.parse(localStorage.getItem('token'))
     const finalURL = `${url}/v3/boards/${boardId}`
-    if(token) {
+    if (token) {
         try {
             const response = await fetch(finalURL, {
                 method: "PATCH",
@@ -284,7 +292,7 @@ async function patchVisi(url, boardId, type) {
                 // Type is plain text 'public' and 'private' control in child element
                 body: JSON.stringify({ visibility: type })
             })
-            if(response.status === 401) {
+            if (response.status === 401) {
                 localStorage.removeItem('token')
                 localStorage.removeItem('payload')
                 router.push({ name: 'Login' })
@@ -293,7 +301,7 @@ async function patchVisi(url, boardId, type) {
             return response
         } catch (error) {
             console.log(error)
-        }  
+        }
     } else {
         router.push({ name: 'Login' })
     }
@@ -301,7 +309,10 @@ async function patchVisi(url, boardId, type) {
 
 // NOTE: Change to use user stores
 import { useUserStore } from "@/stores/UserStore"
+import { useAuthStore } from '@/stores/authStore';
+
 async function postLogin(url, obj) {
+    const authStore = useAuthStore();
     try {
         const response = await fetch(url, {
             method: "POST",
@@ -311,17 +322,44 @@ async function postLogin(url, obj) {
             body: JSON.stringify(
                 { userName: obj.username, password: obj.password }
             )
-        })
-        if(response.status === 200) {
-            const token = await response.json()
+        });
+
+        if (response.status === 200) {
+            const token = await response.json();
             // NOTE: Set to localstorage
-            localStorage.setItem('token', JSON.stringify(token))
-            localStorage.setItem('payload', JSON.stringify(jwtDecode(token.access_token)))
+            authStore.setTokens(token.access_token, token.refresh_token, token);
+            authStore.setPayload(jwtDecode(token.access_token));
+
+            // Fetch user's boards after login
+            const userBoardsResponse = await fetch(`${import.meta.env.VITE_BASE_URL}/v3/boards`, {
+                method: "GET",
+                headers: {
+                    "Authorization": `Bearer ${token.access_token}`
+                }
+            });
+            
+            if (userBoardsResponse.ok) {
+                const { personalBoards, collabBoards } = await userBoardsResponse.json();
+                console.log('Personal Boards:', personalBoards); 
+                console.log('Collaborative Boards:', collabBoards);
+
+                if (personalBoards.length === 1) {
+                    router.push({ name: 'Home', params: { boardId: personalBoards[0].id } });
+                } else {
+                    router.push({ name: 'Board' });
+                }
+            } else {
+                console.error('Error fetching user boards:', userBoardsResponse.statusText);
+                router.push({ name: 'Board' });
+            }
+
+            return response;
+        } else {
+            throw new Error('Login failed: ' + response.statusText);
         }
-        return response
     } catch (error) {
-        console.log(error) 
+        console.log(error);
     }
 }
 
-export { getData, getDataById, postData, updateData, deleteData, transferData, postLogin, postBoard ,postBoardId ,getBoardId ,deleteBoardId, patchVisi }
+export { getData, getDataById, postData, updateData, deleteData, transferData, postLogin, postBoard, postBoardId, getBoardId, deleteBoardId, patchVisi }

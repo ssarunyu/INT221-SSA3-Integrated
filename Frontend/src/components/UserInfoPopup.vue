@@ -1,12 +1,13 @@
 <script setup>
 import { useRouter } from 'vue-router';
+import { useAuthStore } from '@/stores/authStore';
 
 const router = useRouter();
 const userLogin = JSON.parse(localStorage.getItem("payload"));
 
 const logout = () => {
-  localStorage.removeItem("payload");
-  localStorage.removeItem("token");
+  const authStore = useAuthStore();
+  authStore.clearTokens()
   router.push({ name: 'Login' });
 };
 

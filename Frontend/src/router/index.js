@@ -11,6 +11,7 @@ import StatusView from '@/views/StatusView.vue';
 import LoginView from '@/views/LoginView.vue';
 import BoardView from '@/views/BoardView.vue';
 import AddBoardPopup from '@/components/AddBoardPopup.vue';
+import { useAuthStore } from '@/stores/authStore';
 
 // Lib
 import { selectToken } from '@/lib/selectToken';
@@ -74,71 +75,64 @@ const router = createRouter({
 });
 
 // Utility function to check board access
-async function checkBoardAccess(to, from, next) {
-  try {
-    const token = JSON.parse(localStorage.getItem('token'));
-    const responseBoardDetail = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${to.params.boardId}`)
-    const userPayload = JSON.parse(localStorage.getItem('payload'));
+// async function checkBoardAccess(to, from, next) {
+//   try {
+//     const token = JSON.parse(localStorage.getItem('token'));
+//     const responseBoardDetail = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${to.params.boardId}`)
+//     const userPayload = JSON.parse(localStorage.getItem('payload'));
 
-    // Function select to use access token or refresh token 
-    selectToken()
+//     // Function select to use access token or refresh token 
+//     selectToken()
 
-    console.log('payload', userPayload)
-    console.log('from fetch', responseBoardDetail)
+//     // console.log('payload', userPayload)
+//     // console.log('from fetch', responseBoardDetail)
 
-    const allowRoute = ['Home', 'StatusView', 'TaskDetail']
+//     const allowRoute = ['Home', 'StatusView', 'TaskDetail']
 
-    // Auth user owner that board permission
-    // If mean auth and owner
-    // Else mean auth but not the owner
-    if(token && userPayload) {
-      if(responseBoardDetail.owner.userId === userPayload.oid) {
-        to.meta.isOwner = true
-        return next()
-      } else {
-        if(allowRoute.includes(to.name)) {
-          to.meta.isOwner = false
-          return next()
-        } else {
-            window.alert('Access denied, you do not have permission to view this page.')
-            router.push({ name: 'Login' })
-            return;
-        }
-      }
+//     // Auth user owner that board permission
+//     // If mean auth and owner
+//     // Else mean auth but not the owner
+//     if(token && userPayload) {
+//       if(responseBoardDetail.owner.userId === userPayload.oid) {
+//         to.meta.isOwner = true
+//         return next()
+//       } else {
+//         if(allowRoute.includes(to.name)) {
+//           to.meta.isOwner = false
+//           return next()
+//         } else {
+//             window.alert('Access denied, you do not have permission to view this page.')
+//             router.push({ name: 'Login' })
+//             return;
+//         }
+//       }
       
-    }
+//     }
 
-    // Un-auth user control
-    if(!userPayload || !token) {
-      if(responseBoardDetail.visibility === 'PUBLIC') {
-        to.meta.isOwner = false
-        // Check path first
-        if(allowRoute.includes(to.name)) {
-          return next()
-        } 
-        else {
-          window.alert('Access denied, you do not have permission to view this page.')
-          router.push({ name: 'Login' })
-          return;
-        }
-      }
-    }
+//     // Un-auth user control
+//     if(!userPayload || !token) {
+//       if(responseBoardDetail.visibility === 'PUBLIC') {
+//         to.meta.isOwner = false
+//         // Check path first
+//         if(allowRoute.includes(to.name)) {
+//           return next()
+//         } 
+//         else {
+//           window.alert('Access denied, you do not have permission to view this page.')
+//           router.push({ name: 'Login' })
+//           return;
+//         }
+//       }
+//     }
 
-    return next()
+//     return next()
     
-
-  } catch (error) {
-    console.error('Error fetching board details:', error);
-    // Control yellow error
-    return next()
-  }
-}
-
-// Check token expired
-function isTokenExpired(payload) {
-  const currentTime = Math.floor(Date.now() / 1000);
-  return payload.exp < currentTime;
-}
+//   } catch (error) {
+//     console.error('Error fetching board details:', error);
+//     // Control yellow error
+//     return next()
+//   }
+// }
 
 // Navigation Guard
 // router.beforeEach((to, from, next) => {
@@ -171,5 +165,111 @@ function isTokenExpired(payload) {
 //     next();
 //   }
 // });
+
+// Utility function to check board access
+async function checkBoardAccess(to, from, next) {
+  try {
+    const token = JSON.parse(localStorage.getItem('token'));
+    const userPayload = JSON.parse(localStorage.getItem('payload'));
+    const boardId = to.params.boardId;
+
+    const responseBoardDetail = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${boardId}`);
+
+    localStorage.setItem('lastBoardId', to.params.boardId);
+    selectToken();
+
+    const allowRoute = ['Home', 'StatusView', 'TaskDetail'];
+
+    // Authenticated user with token
+    if (token && userPayload) {
+      if (responseBoardDetail.owner.userId === userPayload.oid) {
+        to.meta.isOwner = true;
+        return next(); // Owner can access all routes
+      } else {
+        if (allowRoute.includes(to.name)) {
+          to.meta.isOwner = false;
+          return next(); // Non-owner access to allowed routes
+        } else {
+          alert('Access denied, you do not have permission to view this page.');
+          return next({ name: 'Login' }); // Redirect to login if not allowed
+        }
+      }
+    }
+
+    // Unauthenticated user control
+    if (!userPayload || !token) {
+      if (responseBoardDetail.visibility === 'PUBLIC') {
+        to.meta.isOwner = false;
+        if (allowRoute.includes(to.name)) {
+          return next(); // Allow public access to certain routes
+        } else {
+          alert('Access denied, you do not have permission to view this page.');
+          return next({ name: 'Login' }); // Redirect to login if not allowed
+        }
+      }
+    }
+
+    return next(); // Proceed if no conditions are met
+  } catch (error) {
+    console.error('Error fetching board details:', error);
+    alert('An error occurred while checking board access.');
+    return next(); // Proceed to next route despite error
+  }
+}
+
+// Navigation Guard for authentication and token management
+router.beforeEach(async (to, from, next) => {
+  const authStore = useAuthStore();
+  const token = JSON.parse(localStorage.getItem('token'));
+  const payload = JSON.parse(localStorage.getItem('payload'));
+
+  // If there are no tokens, redirect to login
+  if (!token || !payload) {
+    return to.name !== 'Login' ? next('/login') : next(); // Allow login route
+  } 
+
+  // Check if the access token has expired
+  if (isTokenExpired(payload)) {
+    console.log('Access token expired. Attempting to refresh...');
+
+    try {
+      const response = await fetch(`${import.meta.env.VITE_BASE_URL}/token`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token.refresh_token}`
+        },
+      });
+
+      if (response.ok) {
+        const newTokens = await response.json();
+        authStore.setTokens(newTokens.access_token, newTokens.refresh_token, newTokens);
+        return next(); // Proceed to the requested route
+      } else if (response.status === 401) {
+        // Refresh token is invalid, redirect to login
+        authStore.clearTokens();
+        return next('/login');
+      } else {
+        console.error('Failed to refresh token:', response.statusText);
+        window.alert('There was a problem refreshing your token. Please try again later.');
+        return next(false); // Abort navigation
+      }
+    } catch (error) {
+      console.error('Error during token refresh:', error);
+      window.alert('An error occurred while trying to refresh your token. Please log in again.');
+      return next('/login'); // Redirect to login on error
+    }
+  } 
+
+  // If the token is valid, proceed
+  return next();
+});
+
+
+// Check token expired
+function isTokenExpired(payload) {
+  const currentTime = Math.floor(Date.now() / 1000);
+  return payload.exp < currentTime;
+}
 
 export default router;

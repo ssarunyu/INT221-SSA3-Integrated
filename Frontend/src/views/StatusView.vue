@@ -10,12 +10,10 @@ import TransferDeleteStatusPopup from '@/components/TransferDeleteStatusPopup.vu
 
 // Payload
 const userAuthItem = JSON.parse(localStorage.getItem('payload'))
-
 const route = useRoute()
-
 const statusInBoard = ref({})
-const fetch = async () => {
 
+const fetchStatuses = async () => {
     const response = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${route.params.boardId}/statuses`);
 
     if(response != null) {
@@ -34,6 +32,8 @@ const fetch = async () => {
                 statusInBoard.value[3].name = 'Done'
             }
         }
+    } else {
+        console.error('Failed to fetch statuses or unexpected response format', response);
     }
 };
 
@@ -46,6 +46,7 @@ const deleteTarget = ref();
 const controlToast = (newToast) => {
   toastHandle.value = newToast;
 };
+
 const sendDeleteStatus = async (obj) => {
   // Get all task already use that status
   const getAllTask = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${route.params.boardId}/tasks`);
@@ -68,7 +69,7 @@ const controlDelete = async (statusId) => {
 };
 
 onMounted(() => {
-    fetch()
+    fetchStatuses()
 })
 
 // User permission
@@ -114,7 +115,7 @@ const isOwner = ref(route.meta.isOwner)
             </div>
             <!-- Add Status -->
             <button @click="router.push({ name: 'AddStatus' })"
-                    class="itbkk-button-add p-5 duration-300 rounded-md cursor-pointer disabled disabled:cursor-not-allowed bg-slate-200 text-slate-500 hover:bg-slate-300 hover:text-slate-700"
+                    class="p-5 duration-300 rounded-md cursor-pointer itbkk-button-add disabled disabled:cursor-not-allowed bg-slate-200 text-slate-500 hover:bg-slate-300 hover:text-slate-700"
                     :disabled="!isOwner">
                     + Add New Status
             </button>
