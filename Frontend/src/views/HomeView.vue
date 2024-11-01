@@ -1,228 +1,310 @@
 <script setup>
-import { ref, watch, onMounted, computed } from 'vue';
-import { getData, getDataById, deleteData, postData, updateData, patchVisi } from '@/lib/fetchMethod.js';
-import router from '@/router';
-import { useRoute } from 'vue-router';
-import Toast from '@/components/Toast.vue'
-import { styleStatus } from '@/lib/styleStatus';
+  import { ref, watch, onMounted, computed } from "vue"
+  import {
+    getData,
+    getDataById,
+    deleteData,
+    postData,
+    updateData,
+    patchVisi,
+  } from "@/lib/fetchMethod.js"
+  import router from "@/router"
+  import { useRoute } from "vue-router"
+  import Toast from "@/components/Toast.vue"
+  import { styleStatus } from "@/lib/styleStatus"
+  import UserInfoPopup from "@/components/UserInfoPopup.vue"
 
-// Components
-import DeletePopup from '@/components/DeletePopup.vue';
-import VisibilityBoardPopup from '@/components/VisibilityBoardPopup.vue';
+  // Components
+  import DeletePopup from "@/components/DeletePopup.vue"
+  import VisibilityBoardPopup from "@/components/VisibilityBoardPopup.vue"
 
+  const route = useRoute()
 
-const route = useRoute()
+  const userAuthItem = JSON.parse(localStorage.getItem("payload"))
 
-const userAuthItem = JSON.parse(localStorage.getItem('payload'))
-
-const allTasks = ref([])
-const allStatuses = ref([])
-const boardDetail = ref()
-const fetch = async() => {
-
+  const allTasks = ref([])
+  const allStatuses = ref([])
+  const boardDetail = ref()
+  const fetch = async () => {
     try {
-    // Fetch task
-    const allTask = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${route.params.boardId}/tasks`)
-    if(allTask !== undefined) {
+      // Fetch task
+      const allTask = await getData(
+        `${import.meta.env.VITE_BASE_URL}/v3/boards/${
+          route.params.boardId
+        }/tasks`
+      )
+      if (allTask !== undefined) {
         allTasks.value.push(...allTask)
-    } 
-    
-    // Fetch status
-    const allStatus = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${route.params.boardId}/statuses`)
-    if(allStatus !== undefined) {
+      }
+
+      // Fetch status
+      const allStatus = await getData(
+        `${import.meta.env.VITE_BASE_URL}/v3/boards/${
+          route.params.boardId
+        }/statuses`
+      )
+      if (allStatus !== undefined) {
         allStatuses.value.push(...allStatus)
-    }
+      }
 
-    // Fetch that board detail
-    const responseBoardDetail = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${route.params.boardId}`)
-    boardDetail.value = responseBoardDetail
+      // Fetch that board detail
+      const responseBoardDetail = await getData(
+        `${import.meta.env.VITE_BASE_URL}/v3/boards/${route.params.boardId}`
+      )
+      boardDetail.value = responseBoardDetail
     } catch (error) {
-    console.error("Error fetching tasks:", error);
-    toastHandle.value = {type: 'error', status: true, message: 'Failed to load tasks'};
-}
-}
+      console.error("Error fetching tasks:", error)
+      toastHandle.value = {
+        type: "error",
+        status: true,
+        message: "Failed to load tasks",
+      }
+    }
+  }
 
-watch(allTasks.value, (newItems) => {
+  watch(allTasks.value, newItems => {
     newItems.forEach(item => {
-        switch(item.status.name) {
-            case 'TODO':
-                item.status.name = 'To Do';
-                break;
-            case 'NO STATUS':
-                item.status.name = 'No Status';
-                break;
-            case 'DOING':
-                item.status.name = 'Doing';
-                break;
-            case 'DONE':
-                item.status.name = 'Done';
-                break;
-            default:
-                break;
-        }
+      switch (item.status.name) {
+        case "TODO":
+          item.status.name = "To Do"
+          break
+        case "NO STATUS":
+          item.status.name = "No Status"
+          break
+        case "DOING":
+          item.status.name = "Doing"
+          break
+        case "DONE":
+          item.status.name = "Done"
+          break
+        default:
+          break
+      }
     })
-});
+  })
 
-// Set the initial value for isPrivate base on boardDetail bisibility after fetch
-const isPrivate = ref()
-onMounted(async () => {
+  // Set the initial value for isPrivate base on boardDetail bisibility after fetch
+  const isPrivate = ref()
+  onMounted(async () => {
     await fetch()
-    isPrivate.value = boardDetail.value.visibility === 'PRIVATE' ? true : false
-})
+    isPrivate.value = boardDetail.value.visibility === "PRIVATE" ? true : false
+  })
 
-// Toast
-const toastHandle = ref()
+  // Toast
+  const toastHandle = ref()
 
-// Edit
-const options = {
+  // Edit
+  const options = {
     timeZoneName: "short",
     hour12: false,
-}
+  }
 
-// const tasks = ref(allTasks.value)
-// const sortStage = ref(0);
-// const changeSortStage = () => {
-//     sortStage.value = (sortStage.value + 1) % 3;
-// };
+  // const tasks = ref(allTasks.value)
+  // const sortStage = ref(0);
+  // const changeSortStage = () => {
+  //     sortStage.value = (sortStage.value + 1) % 3;
+  // };
 
-// const sortTask = computed(() => {
-//     const copyTask = [...tasks.value];
+  // const sortTask = computed(() => {
+  //     const copyTask = [...tasks.value];
 
-//     const sortFunctions = {
-//         0: tasks => tasks,
-//         1: tasks => tasks.sort((a, b) => a.status.name.localeCompare(b.status.name)),
-//         2: tasks => tasks.sort((a, b) => b.status.name.localeCompare(a.status.name))
-//     };
+  //     const sortFunctions = {
+  //         0: tasks => tasks,
+  //         1: tasks => tasks.sort((a, b) => a.status.name.localeCompare(b.status.name)),
+  //         2: tasks => tasks.sort((a, b) => b.status.name.localeCompare(a.status.name))
+  //     };
 
-//     return sortFunctions[sortStage.value](copyTask);
-// });
+  //     return sortFunctions[sortStage.value](copyTask);
+  // });
 
-// const sortIcon = computed(() => {
-//     const icons = {
-//         0: 'fa-solid fa-sort',
-//         1: 'fa-solid fa-sort-down',
-//         2: 'fa-solid fa-sort-up'
-//     };
+  // const sortIcon = computed(() => {
+  //     const icons = {
+  //         0: 'fa-solid fa-sort',
+  //         1: 'fa-solid fa-sort-down',
+  //         2: 'fa-solid fa-sort-up'
+  //     };
 
-//     return icons[sortStage.value];
-// });
+  //     return icons[sortStage.value];
+  // });
 
-// const allStatusArr = allStatuses.value
-// const filterSelect = ref([])
-// const submitFilter = async (userClick) => {
-//     const findExist = filterSelect.value.indexOf(userClick)
-//     if (findExist !== -1) {
-//         filterSelect.value.splice(findExist, 1)
-//     } else {
-//         filterSelect.value.push(userClick)
-//     }
-//     await updateTasks()
-// }
+  // const allStatusArr = allStatuses.value
+  // const filterSelect = ref([])
+  // const submitFilter = async (userClick) => {
+  //     const findExist = filterSelect.value.indexOf(userClick)
+  //     if (findExist !== -1) {
+  //         filterSelect.value.splice(findExist, 1)
+  //     } else {
+  //         filterSelect.value.push(userClick)
+  //     }
+  //     await updateTasks()
+  // }
 
-// const updateTasks = async () => {
-//     let userFilter = ''
-//     if (filterSelect.value.length) {
-//         userFilter = filterSelect.value.map(a => `filterStatuses=${a}`).join('&')
-//     }
-//     const response = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/tasks?${userFilter}`)
-//     tasks.value = response
-// }
+  // const updateTasks = async () => {
+  //     let userFilter = ''
+  //     if (filterSelect.value.length) {
+  //         userFilter = filterSelect.value.map(a => `filterStatuses=${a}`).join('&')
+  //     }
+  //     const response = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/tasks?${userFilter}`)
+  //     tasks.value = response
+  // }
 
-// const clearFilter = async () => {
-//     filterSelect.value = []
-//     const response = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/tasks`)
-//     tasks.value = response
-// }
+  // const clearFilter = async () => {
+  //     filterSelect.value = []
+  //     const response = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/tasks`)
+  //     tasks.value = response
+  // }
 
-// const removeFilter = async (r) => {
-//     const findExist = filterSelect.value.indexOf(r)
-//     if (findExist !== -1) {
-//         filterSelect.value.splice(findExist, 1)
-//         await updateTasks()
-//     }
-// }
+  // const removeFilter = async (r) => {
+  //     const findExist = filterSelect.value.indexOf(r)
+  //     if (findExist !== -1) {
+  //         filterSelect.value.splice(findExist, 1)
+  //         await updateTasks()
+  //     }
+  // }
 
-// Delete
-const deletePopupStatus = ref(false)
-const deleteTarget = ref()
-const openDeletePopup = async (id) => {
+  // Delete
+  const deletePopupStatus = ref(false)
+  const deleteTarget = ref()
+  const openDeletePopup = async id => {
     deletePopupStatus.value = true
-    const result = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${route.params.boardId}/tasks/${id}`)
+    const result = await getData(
+      `${import.meta.env.VITE_BASE_URL}/v3/boards/${
+        route.params.boardId
+      }/tasks/${id}`
+    )
     deleteTarget.value = result
-}
-const deleteConfirm = async () => {
+  }
+  const deleteConfirm = async () => {
     // Back-end
-    const response = await deleteData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${route.params.boardId}/tasks`, deleteTarget.value.id)
+    const response = await deleteData(
+      `${import.meta.env.VITE_BASE_URL}/v3/boards/${
+        route.params.boardId
+      }/tasks`,
+      deleteTarget.value.id
+    )
     // Check Status
-    if(response.ok) {
-        toastHandle.value = {type: 'success', status: true, message: `The task has been deleted`}
-        // Front-end
-        const indexToDelete = allTasks.value.findIndex(a => a.id === deleteTarget.value.id)
-        allTasks.value.splice(indexToDelete, 1)
-        deletePopupStatus.value = false
+    if (response.ok) {
+      toastHandle.value = {
+        type: "success",
+        status: true,
+        message: `The task has been deleted`,
+      }
+      // Front-end
+      const indexToDelete = allTasks.value.findIndex(
+        a => a.id === deleteTarget.value.id
+      )
+      allTasks.value.splice(indexToDelete, 1)
+      deletePopupStatus.value = false
     } else {
-        toastHandle.value = {type: 'error', status: true, message: `Task doesn't exist`}
-        deletePopupStatus.value = false
+      toastHandle.value = {
+        type: "error",
+        status: true,
+        message: `Task doesn't exist`,
+      }
+      deletePopupStatus.value = false
     }
-}
+  }
 
-// Visibility and modal
-// NOTE: True = private, False = public
-const showVisi = ref(false)
-// Open popup
-const changeVisi = () => {
+  // Visibility and modal
+  // NOTE: True = private, False = public
+  const showVisi = ref(false)
+  // Open popup
+  const changeVisi = () => {
     showVisi.value = true
-}
-// Handle confirm
-const confirmVisibilityChange = async (confirmation) => {
-    console.log('confirm', confirmation)
+  }
+  // Handle confirm
+  const confirmVisibilityChange = async confirmation => {
+    console.log("confirm", confirmation)
     isPrivate.value = confirmation
     try {
-        // Should couter with base because it's change opposite
-        const response = await patchVisi(import.meta.env.VITE_BASE_URL, route.params.boardId, confirmation ? 'PRIVATE' : 'PUBLIC')
-        if(response.status === 500) {
-            window.alert('There is a problem. Please try again later.')
-        }
-        if(response.status === 403) {
-            window.alert('you do not have permission')
-        }
-        showVisi.value = false
+      // Should couter with base because it's change opposite
+      const response = await patchVisi(
+        import.meta.env.VITE_BASE_URL,
+        route.params.boardId,
+        confirmation ? "PRIVATE" : "PUBLIC"
+      )
+      if (response.status === 500) {
+        window.alert("There is a problem. Please try again later.")
+      }
+      if (response.status === 403) {
+        window.alert("you do not have permission")
+      }
+      showVisi.value = false
     } catch (error) {
-        console.error(error)
+      console.error(error)
     }
-}
-// Handle cancel
-const cancelVisibilityChange = () => {
+  }
+  // Handle cancel
+  const cancelVisibilityChange = () => {
     showVisi.value = false
-}
+  }
 
-// User permission
-const isOwner = ref(route.meta.isOwner)
-console.log('is owner on homeview', isOwner.value)
+  // User permission
+  const isOwner = ref(route.meta.isOwner)
+  console.log("is owner on homeview", isOwner.value)
+
+  const showUserInfoPopup = ref(false)
+
+  const openUserInfoPopup = () => {
+    showUserInfoPopup.value = true
+  }
+
+  const closeUserInfoPopup = () => {
+    showUserInfoPopup.value = false
+  }
+
+  const handleLogout = () => {
+    localStorage.removeItem("payload")
+    router.push("/login")
+  }
+
 </script>
 
 <template>
-    <VisibilityBoardPopup 
-        v-if="showVisi" 
-        :isPrivate="isPrivate" 
-        @confirm="confirmVisibilityChange" 
-        @cancel="cancelVisibilityChange"
-    />
-    <router-view></router-view>
-    <DeletePopup v-show="deletePopupStatus" v-if="deleteTarget" :deleteItem="deleteTarget" @close="deletePopupStatus = false" @confirm="deleteConfirm()"/>
-    <div class="w-full min-h-screen">
-        <!-- Nav -->
-        <div class="flex items-center justify-between p-5 bg-slate-800">
-            <h1 class="text-2xl font-bold text-white">ITBKK SSA3 Taskboard</h1>
-            <!-- NOTE: Load Data from 'payload' -->
-            <div v-if="userAuthItem" class="text-right text-white">
-                <h1 class="font-semibold">{{ userAuthItem.name }}</h1>
-                <h1 class="text-xs">{{ userAuthItem.email }}</h1>
-            </div>
-        </div>
-        <div class="flex flex-col p-5 space-y-4">
-            <!-- Filter -->
-            <!-- <div class="flex">
+  <VisibilityBoardPopup
+    v-if="showVisi"
+    :isPrivate="isPrivate"
+    @confirm="confirmVisibilityChange"
+    @cancel="cancelVisibilityChange"
+  />
+  <router-view></router-view>
+  <DeletePopup
+    v-show="deletePopupStatus"
+    v-if="deleteTarget"
+    :deleteItem="deleteTarget"
+    @close="deletePopupStatus = false"
+    @confirm="deleteConfirm()"
+  />
+  <div class="w-full min-h-screen">
+    <!-- Nav -->
+    <div class="flex items-center justify-between p-5 bg-slate-800">
+      <h1
+        @click="router.push({ name: 'Board' })"
+        class="text-2xl font-bold text-white"
+      >
+        ITBKK-SSA3 Taskboard
+      </h1>
+      <!-- NOTE: Load Data from 'payload' -->
+      <!-- User Profile Section 2 -->
+      <div
+        v-if="userAuthItem"
+        class="flex items-center justify-end gap-4 p-4 bg-gray-800 rounded-lg shadow-lg"
+      >
+        <span class="text-right text-white">
+          <div class="text-sm font-semibold">{{ userAuthItem.name }}</div>
+          <div class="text-xs text-gray-300">{{ userAuthItem.email }}</div>
+        </span>
+        <img
+          src="@/assets/profile-user.svg"
+          alt="User Profile"
+          class="object-cover w-12 h-12 transition duration-200 border-2 border-gray-600 rounded-full cursor-pointer hover:border-gray-400"
+          @click="openUserInfoPopup"
+        />
+      </div>
+    </div>
+    <div class="flex flex-col p-5 space-y-4">
+      <!-- Filter -->
+      <!-- <div class="flex">
                 <div class="itbkk-status-filter dropdown dropdown-bottom">
                     <div tabindex="0" role="button" class="m-1 btn">Filter Tasks</div>
                     <ul tabindex="0" class="dropdown-content z-[1] menu p-2 shadow bg-white rounded-box w-52">
@@ -241,93 +323,155 @@ console.log('is owner on homeview', isOwner.value)
                     </div>
                 </div>
             </div> -->
-            <!-- Status Page button -->
-            <div class="flex justify-end">
-                <div class="px-5 py-3 rounded cursor-pointer itbkk-manage-status bg-slate-300" @click="router.push({name: 'StatusView'})">Status Page</div>
-            </div>
-            <div v-if="boardDetail">
-                <!-- Toggle visibility button -->
-                <div class="relative flex">
-                    <input type="checkbox" class="absolute opacity-0" />
-                    <button
-                        class="w-12 h-6 transition duration-200 bg-gray-300 rounded-full cursor-pointer itbkk-board-visibility disabled disabled:cursor-not-allowed"
-                        :class="{'bg-green-500': !isPrivate}"
-                        :disabled="!isOwner"
-                        @click="changeVisi"
-                    >
-                        <div class="w-6 h-6 transition duration-200 transform bg-white rounded-full shadow-md" :style="isPrivate ? 'transform: translateX(0)' : 'transform: translateX(100%);'"></div>
-                    </button>
-                    <p class="ml-3">{{ isPrivate ? 'Private' : 'Public' }} Board</p>
-                </div>
-                <p class="text-2xl font-bold text-center">{{ boardDetail.boardName }}</p>
-            </div>
-            <!-- Head of table -->
-            <div class="flex items-center justify-between w-full p-3 font-bold text-white font-xl bg-slate-600">
-                <p>Title</p>
-                <p>Assignees</p>
-                <div class="flex items-center space-x-1">
-                    <p>Status</p>
-                    <!-- <div @click="changeSortStage()" class="p-2 transition duration-300 cursor-pointer"> -->
-                        <!-- <font-awesome-icon class="itbkk-status-sort" v-if="sortIcon" :icon="sortIcon" /> -->
-                    <!-- </div> -->
-                </div>
-            </div>
-            <!-- Add task button -->
-            <div class="flex flex-col items-center justify-center w-full space-y-5">
-                <button @click="router.push({ name: 'AddTask' })"
-                class="w-full p-5 duration-300 rounded-md cursor-pointer itbkk-button-add disabled disabled:cursor-not-allowed bg-slate-200 text-slate-500 hover:bg-slate-300 hover:text-slate-700"
-                :disabled="!isOwner"
-                >
-                    + Add New Task
-                </button>
-            <Toast :toastObject="toastHandle" @close="toastHandle.status = false"/>
-            <!-- Each element -->
-            <div v-for="item in allTasks" :key="item.id" class="relative flex items-center justify-between w-full p-3 border rounded itbkk-item">
-                <div class="absolute left-0 w-1 h-10" :class="`bg-[${item.status.statusColor}]`"></div>
-                <div class="flex items-center space-x-3">
-                    <div>
-                        <div class="dropdown itbkk-button-action">
-                            <p tabindex="0" role="button" class="m-1 text-2xl font-bold border-none btn">
-                                :
-                            </p>
-                            <ul tabindex="0" class="dropdown-content z-[1] menu p-2 shadow bg-white rounded-box w-40">
-                                <!-- NOTE: Edit must send params -->
-                                <li>
-                                    <button class="itbkk-button-edit disabled disabled:cursor-not-allowed"
-                                    @click="router.push({name: 'EditTask', params: { taskId: item.id }})"
-                                    :disabled="!isOwner">
-                                        Edit
-                                    </button>
-                                </li>
-                                <li>
-                                    <button class="itbkk-button-delete disabled disabled:cursor-not-allowed"
-                                    @click="openDeletePopup(item.id)"
-                                    :disabled="!isOwner">
-                                        Delete
-                                    </button>
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-                        <p class="text-xl font-bold">
-                            {{ item.id }}
-                        </p>
-                        <div class="w-full">
-                            <p @click="router.push({ name: 'TaskDetail', params: { detailId: item.id }})" class="text-xl font-bold break-all duration-200 cursor-pointer itbkk-title hover:text-gray-700">
-                                {{ item.title }}
-                            </p>
-                            <p class="itbkk-assignees" :class="item.assignees === null ? 'italic text-gray-500' : ''">
-                                Assignees : {{ item.assignees === null ? 'Unassigned' : item.assignees }}
-                            </p>
-                        </div>
-                    </div>
-                    <div>
-                        <p class="px-4 py-2 rounded shadow-md itbkk-status" :style="{ backgroundColor: item.status.statusColor }">
-                            {{ item.status.name }}
-                        </p>
-                    </div>
-                </div>
-            </div>
+      <!-- Status Page button -->
+      <div class="flex justify-end">
+        <div
+          class="px-5 py-3 rounded cursor-pointer itbkk-manage-status bg-slate-300"
+          @click="router.push({ name: 'StatusView' })"
+        >
+          Status Page
         </div>
+      </div>
+      <div v-if="boardDetail">
+        <!-- Toggle visibility button -->
+        <div class="relative flex">
+          <input type="checkbox" class="absolute opacity-0" />
+          <button
+            class="w-12 h-6 transition duration-200 bg-gray-300 rounded-full cursor-pointer itbkk-board-visibility disabled disabled:cursor-not-allowed"
+            :class="{ 'bg-green-500': !isPrivate }"
+            :disabled="!isOwner"
+            @click="changeVisi"
+          >
+            <div
+              class="w-6 h-6 transition duration-200 transform bg-white rounded-full shadow-md"
+              :style="
+                isPrivate
+                  ? 'transform: translateX(0)'
+                  : 'transform: translateX(100%);'
+              "
+            ></div>
+          </button>
+          <p class="ml-3">{{ isPrivate ? "Private" : "Public" }} Board</p>
+        </div>
+        <p class="text-2xl font-bold text-center">
+          {{ boardDetail.boardName }}
+        </p>
+      </div>
+      <!-- Head of table -->
+      <div
+        class="flex items-center justify-between w-full p-3 font-bold text-white font-xl bg-slate-600"
+      >
+        <p>Title</p>
+        <p>Assignees</p>
+        <div class="flex items-center space-x-1">
+          <p>Status</p>
+          <!-- <div @click="changeSortStage()" class="p-2 transition duration-300 cursor-pointer"> -->
+          <!-- <font-awesome-icon class="itbkk-status-sort" v-if="sortIcon" :icon="sortIcon" /> -->
+          <!-- </div> -->
+        </div>
+      </div>
+      <!-- Add task button -->
+      <div class="flex flex-col items-center justify-center w-full space-y-5">
+        <button
+          @click="router.push({ name: 'AddTask' })"
+          class="w-full p-5 duration-300 rounded-md cursor-pointer itbkk-button-add disabled disabled:cursor-not-allowed bg-slate-200 text-slate-500 hover:bg-slate-300 hover:text-slate-700"
+          :disabled="!isOwner"
+        >
+          + Add New Task
+        </button>
+        <Toast :toastObject="toastHandle" @close="toastHandle.status = false" />
+        <!-- Each element -->
+        <div
+          v-for="item in allTasks"
+          :key="item.id"
+          class="relative flex items-center justify-between w-full p-3 border rounded itbkk-item"
+        >
+          <div
+            class="absolute left-0 w-1 h-10"
+            :class="`bg-[${item.status.statusColor}]`"
+          ></div>
+          <div class="flex items-center space-x-3">
+            <div>
+              <div class="dropdown itbkk-button-action">
+                <p
+                  tabindex="0"
+                  role="button"
+                  class="m-1 text-2xl font-bold border-none btn"
+                >
+                  :
+                </p>
+                <ul
+                  tabindex="0"
+                  class="dropdown-content z-[1] menu p-2 shadow bg-white rounded-box w-40"
+                >
+                  <!-- NOTE: Edit must send params -->
+                  <li>
+                    <button
+                      class="itbkk-button-edit disabled disabled:cursor-not-allowed"
+                      @click="
+                        router.push({
+                          name: 'EditTask',
+                          params: { taskId: item.id },
+                        })
+                      "
+                      :disabled="!isOwner"
+                    >
+                      Edit
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      class="itbkk-button-delete disabled disabled:cursor-not-allowed"
+                      @click="openDeletePopup(item.id)"
+                      :disabled="!isOwner"
+                    >
+                      Delete
+                    </button>
+                  </li>
+                </ul>
+              </div>
+            </div>
+            <p class="text-xl font-bold">
+              {{ item.id }}
+            </p>
+            <div class="w-full">
+              <p
+                @click="
+                  router.push({
+                    name: 'TaskDetail',
+                    params: { detailId: item.id },
+                  })
+                "
+                class="text-xl font-bold break-all duration-200 cursor-pointer itbkk-title hover:text-gray-700"
+              >
+                {{ item.title }}
+              </p>
+              <p
+                class="itbkk-assignees"
+                :class="item.assignees === null ? 'italic text-gray-500' : ''"
+              >
+                Assignees :
+                {{ item.assignees === null ? "Unassigned" : item.assignees }}
+              </p>
+            </div>
+          </div>
+          <div>
+            <p
+              class="px-4 py-2 rounded shadow-md itbkk-status"
+              :style="{ backgroundColor: item.status.statusColor }"
+            >
+              {{ item.status.name }}
+            </p>
+          </div>
+        </div>
+      </div>
     </div>
+
+        <!-- User Info Popup -->
+    <UserInfoPopup
+      v-if="showUserInfoPopup"
+      @close="closeUserInfoPopup"
+      @logout="handleLogout"
+    />
+  </div>
 </template>

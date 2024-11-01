@@ -80,17 +80,24 @@
   <div class="w-full h-screen bg-gray-100">
     <!-- TITLE -->
     <div
-      class="flex items-center justify-between px-5 text-white shadow-md title bg-slate-800"
+      class="flex items-center justify-between p-5 text-white shadow-md title bg-slate-800"
     >
       <h1 class="py-5 text-2xl font-bold">ITBKK-SSA3 Board</h1>
 
-      <!-- User Profile Section -->
-      <div v-if="userAuthItem" class="flex items-center space-x-4">
-        <span class="font-medium text-white">{{ userAuthItem.name }}</span>
+      <!-- User Profile Section 1 -->
+      <div
+        v-if="userAuthItem"
+        class="flex items-center justify-end gap-4 p-4 bg-gray-800 rounded-lg shadow-lg"
+      >
+        <span
+          class="flex items-center h-12 text-sm font-semibold tracking-wide text-white"
+        >
+          {{ userAuthItem.name }}
+        </span>
         <img
           src="@/assets/profile-user.svg"
           alt="User Profile"
-          class="object-cover w-10 h-10 rounded-full cursor-pointer"
+          class="object-cover w-12 h-12 transition duration-200 border-2 border-gray-600 rounded-full cursor-pointer hover:border-gray-400"
           @click="openUserInfoPopup"
         />
       </div>
