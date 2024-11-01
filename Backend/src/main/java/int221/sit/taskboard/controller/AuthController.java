@@ -102,7 +102,6 @@ public class AuthController {
 
             Map<String, Object> responseBody = new HashMap<>();
             responseBody.put("access_token", accessToken);
-            responseBody.put("refresh_token", newRefreshToken);
 
             return ResponseEntity.ok(responseBody);
         } catch (ExpiredJwtException e) {

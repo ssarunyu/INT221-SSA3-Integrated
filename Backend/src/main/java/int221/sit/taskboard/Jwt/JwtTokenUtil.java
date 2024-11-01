@@ -104,7 +104,7 @@ public class JwtTokenUtil implements Serializable {
 
     public String generateTokenWithClaims(Users userInfo) {
         Map<String, Object> newClaims = new HashMap<>();
-        newClaims.put("sub", userInfo.getUsername());   
+        newClaims.put("sub", userInfo.getUsername());
         newClaims.put("oid", userInfo.getUserId());
         newClaims.put("name", userInfo.getName());
         newClaims.put("email", userInfo.getEmail());
