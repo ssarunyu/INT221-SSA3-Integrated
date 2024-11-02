@@ -31,6 +31,8 @@ public class JwtTokenUtil implements Serializable {
     @Value("#{${jwt.refresh-token-interval-hour}*60*60*1000}")
     private int JWT_REFRESH_TOKEN_VALIDITY;
 
+    private static final long BUFFER_MS = 100;
+
     public String getUsernameFromToken(String token) {
         return getClaimFromToken(token, Claims::getSubject);
     }
@@ -80,7 +82,7 @@ public class JwtTokenUtil implements Serializable {
     private String doGenerateToken(Map<String, Object> claims) {
         Instant now = Instant.now().atZone(ZoneOffset.UTC).toInstant();
         Date issuedAt = Date.from(now);
-        Date expiration = Date.from(now.plusMillis(JWT_TOKEN_VALIDITY));
+        Date expiration = Date.from(now.plusMillis(JWT_TOKEN_VALIDITY).minusMillis(BUFFER_MS));
 
         System.out.println("Generated Token: issuedAt=" + issuedAt + ", expiration=" + expiration);
 
@@ -104,7 +106,7 @@ public class JwtTokenUtil implements Serializable {
     private String doGenerateRefreshToken(Map<String, Object> claims) {
         Instant now = Instant.now().atZone(ZoneOffset.UTC).toInstant();
         Date issuedAt = Date.from(now);
-        Date expiration = Date.from(now.plusMillis(JWT_REFRESH_TOKEN_VALIDITY));
+        Date expiration = Date.from(now.plusMillis(JWT_REFRESH_TOKEN_VALIDITY).minusMillis(BUFFER_MS));
 
         System.out.println("Generated Refresh Token: issuedAt=" + issuedAt + ", expiration=" + expiration);
 
