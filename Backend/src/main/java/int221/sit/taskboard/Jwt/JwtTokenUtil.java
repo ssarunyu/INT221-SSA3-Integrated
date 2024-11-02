@@ -77,14 +77,17 @@ public class JwtTokenUtil implements Serializable {
     }
 
     private String doGenerateToken(Map<String, Object> claims) {
-        Instant now = Instant.now();
+        long nowMillis = System.currentTimeMillis();
+        Date issuedAt = new Date(nowMillis);
+        Date expiration = new Date(nowMillis + JWT_TOKEN_VALIDITY);
+
         return Jwts.builder()
                 .setHeaderParam("typ", "JWT")
                 .setClaims(claims)
 //                .setSubject(subject)
                 .setIssuer("https://intproj23.sit.kmutt.ac.th/ssa3/")
-                .setIssuedAt(Date.from(now))
-                .setExpiration(Date.from(now.plusMillis(JWT_TOKEN_VALIDITY)))
+                .setIssuedAt(issuedAt)
+                .setExpiration(expiration)
                 .signWith(signatureAlgorithm, SECRET_KEY)
                 .compact();
     }
@@ -96,13 +99,15 @@ public class JwtTokenUtil implements Serializable {
     }
 
     private String doGenerateRefreshToken(Map<String, Object> claims) {
-        Instant now = Instant.now();
+        long nowMillis = System.currentTimeMillis();
+        Date issuedAt = new Date(nowMillis);
+        Date expiration = new Date(nowMillis + JWT_REFRESH_TOKEN_VALIDITY);
         return Jwts.builder()
                 .setHeaderParam("typ", "JWT")
                 .setClaims(claims)
                 .setIssuer("https://intproj23.sit.kmutt.ac.th/ssa3/")
-                .setIssuedAt(Date.from(now))
-                .setExpiration(Date.from(now.plusMillis(JWT_REFRESH_TOKEN_VALIDITY)))
+                .setIssuedAt(issuedAt)
+                .setExpiration(expiration)
                 .signWith(signatureAlgorithm, SECRET_KEY)
                 .compact();
     }
