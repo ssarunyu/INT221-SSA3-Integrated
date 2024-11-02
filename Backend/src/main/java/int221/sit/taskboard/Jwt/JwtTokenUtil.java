@@ -31,8 +31,6 @@ public class JwtTokenUtil implements Serializable {
     @Value("#{${jwt.refresh-token-interval-hour}*60*60*1000}")
     private int JWT_REFRESH_TOKEN_VALIDITY;
 
-    private static final long BUFFER_MS = 100;
-
     public String getUsernameFromToken(String token) {
         return getClaimFromToken(token, Claims::getSubject);
     }
@@ -80,11 +78,8 @@ public class JwtTokenUtil implements Serializable {
     }
 
     private String doGenerateToken(Map<String, Object> claims) {
-        Instant now = Instant.now().atZone(ZoneOffset.UTC).toInstant();
-        Date issuedAt = Date.from(now);
-        Date expiration = Date.from(now.plusMillis(JWT_TOKEN_VALIDITY).minusMillis(BUFFER_MS));
-
-        System.out.println("Generated Token: issuedAt=" + issuedAt + ", expiration=" + expiration);
+        Date issuedAt = new Date(System.currentTimeMillis());
+        Date expiration = new Date(System.currentTimeMillis() + JWT_TOKEN_VALIDITY);
 
         return Jwts.builder()
                 .setHeaderParam("typ", "JWT")
@@ -104,12 +99,8 @@ public class JwtTokenUtil implements Serializable {
     }
 
     private String doGenerateRefreshToken(Map<String, Object> claims) {
-        Instant now = Instant.now().atZone(ZoneOffset.UTC).toInstant();
-        Date issuedAt = Date.from(now);
-        Date expiration = Date.from(now.plusMillis(JWT_REFRESH_TOKEN_VALIDITY).minusMillis(BUFFER_MS));
-
-        System.out.println("Generated Refresh Token: issuedAt=" + issuedAt + ", expiration=" + expiration);
-
+        Date issuedAt = new Date(System.currentTimeMillis());
+        Date expiration = new Date(System.currentTimeMillis() + JWT_REFRESH_TOKEN_VALIDITY);
         return Jwts.builder()
                 .setHeaderParam("typ", "JWT")
                 .setClaims(claims)
@@ -121,6 +112,9 @@ public class JwtTokenUtil implements Serializable {
     }
 
     public String generateTokenWithClaims(Users userInfo) {
+        Date issuedAt = new Date(System.currentTimeMillis());
+        Date expiration = new Date(System.currentTimeMillis() + JWT_TOKEN_VALIDITY);
+
         Map<String, Object> newClaims = new HashMap<>();
         newClaims.put("sub", userInfo.getUsername());
         newClaims.put("oid", userInfo.getUserId());
@@ -133,8 +127,8 @@ public class JwtTokenUtil implements Serializable {
                 .setHeaderParam("typ", "JWT")
                 .setClaims(newClaims)
                 .setIssuer("https://intproj23.sit.kmutt.ac.th/ssa3/")
-                .setIssuedAt(Date.from(Instant.now()))
-                .setExpiration(Date.from(Instant.now().plusMillis(JWT_TOKEN_VALIDITY)))
+                .setIssuedAt(issuedAt)
+                .setExpiration(expiration)
                 .signWith(signatureAlgorithm, SECRET_KEY)
                 .compact();
     }
