@@ -175,9 +175,6 @@ async function checkBoardAccess(to, from, next) {
 
     const responseBoardDetail = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${boardId}`);
 
-    localStorage.setItem('lastBoardId', to.params.boardId);
-    selectToken();
-
     const allowRoute = ['Home', 'StatusView', 'TaskDetail'];
 
     // Authenticated user with token
@@ -223,12 +220,12 @@ router.beforeEach(async (to, from, next) => {
   const token = JSON.parse(localStorage.getItem('token'));
   const payload = JSON.parse(localStorage.getItem('payload'));
 
-  // If there are no tokens, redirect to login
+  // ถ้าไม่มี tokens ให้เปลี่ยนเส้นทางไปที่ล็อกอิน
   if (!token || !payload) {
-    return to.name !== 'Login' ? next('/login') : next(); // Allow login route
+    return to.name !== 'Login' ? next('/login') : next(); // อนุญาตให้เข้าสู่หน้าล็อกอิน
   } 
 
-  // Check if the access token has expired
+  // ตรวจสอบว่า access token หมดอายุหรือไม่
   if (isTokenExpired(payload)) {
     console.log('Access token expired. Attempting to refresh...');
 
@@ -244,24 +241,24 @@ router.beforeEach(async (to, from, next) => {
       if (response.ok) {
         const newTokens = await response.json();
         authStore.setTokens(newTokens.access_token, newTokens.refresh_token, newTokens);
-        return next(); // Proceed to the requested route
+        return next(); // ดำเนินการต่อไปยังเส้นทางที่ร้องขอ
       } else if (response.status === 401) {
-        // Refresh token is invalid, redirect to login
+        // Refresh token ไม่ถูกต้อง เปลี่ยนเส้นทางไปที่ล็อกอิน
         authStore.clearTokens();
         return next('/login');
       } else {
         console.error('Failed to refresh token:', response.statusText);
         window.alert('There was a problem refreshing your token. Please try again later.');
-        return next(false); // Abort navigation
+        return next(false); // ยกเลิกการนำทาง
       }
     } catch (error) {
       console.error('Error during token refresh:', error);
       window.alert('An error occurred while trying to refresh your token. Please log in again.');
-      return next('/login'); // Redirect to login on error
+      return next('/login'); // เปลี่ยนเส้นทางไปที่ล็อกอินเมื่อเกิดข้อผิดพลาด
     }
   } 
 
-  // If the token is valid, proceed
+  // หาก token ถูกต้อง ให้ดำเนินการต่อไป
   return next();
 });
 

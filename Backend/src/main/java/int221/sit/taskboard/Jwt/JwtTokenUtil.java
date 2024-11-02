@@ -9,8 +9,6 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
 import java.io.Serializable;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -57,14 +55,9 @@ public class JwtTokenUtil implements Serializable {
         return claims;
     }
 
-//    private Boolean isTokenExpired(String token) {
-//        final Date expiration = getExpirationDateFromToken(token);
-//        return expiration.before(new Date());
-//    }
-
     private Boolean isTokenExpired(String token) {
         final Date expiration = getExpirationDateFromToken(token);
-        return expiration.before(Date.from(Instant.now()));
+        return expiration.before(new Date());
     }
 
     public String generateToken(Users userInfo) {
@@ -78,43 +71,38 @@ public class JwtTokenUtil implements Serializable {
     }
 
     private String doGenerateToken(Map<String, Object> claims) {
-        Date issuedAt = new Date(System.currentTimeMillis());
-        Date expiration = new Date(System.currentTimeMillis() + JWT_TOKEN_VALIDITY);
-
         return Jwts.builder()
                 .setHeaderParam("typ", "JWT")
                 .setClaims(claims)
 //                .setSubject(subject)
                 .setIssuer("https://intproj23.sit.kmutt.ac.th/ssa3/")
-                .setIssuedAt(issuedAt)
-                .setExpiration(expiration)
+                .setIssuedAt(new Date(System.currentTimeMillis()))
+                .setExpiration(new Date(System.currentTimeMillis() + JWT_TOKEN_VALIDITY))
                 .signWith(signatureAlgorithm, SECRET_KEY)
                 .compact();
     }
 
+    // Method เพื่อสร้าง refresh token โดยใช้ข้อมูลจาก token หลัก
     public String generateRefreshToken(Users userInfo) {
         Map<String, Object> refreshClaims = new HashMap<>();
         refreshClaims.put("oid", userInfo.getUserId());
+
+        // ตั้งค่า expired ของ refresh token เป็น 24 ชั่วโมง
         return doGenerateRefreshToken(refreshClaims);
     }
 
     private String doGenerateRefreshToken(Map<String, Object> claims) {
-        Date issuedAt = new Date(System.currentTimeMillis());
-        Date expiration = new Date(System.currentTimeMillis() + JWT_REFRESH_TOKEN_VALIDITY);
         return Jwts.builder()
                 .setHeaderParam("typ", "JWT")
                 .setClaims(claims)
                 .setIssuer("https://intproj23.sit.kmutt.ac.th/ssa3/")
-                .setIssuedAt(issuedAt)
-                .setExpiration(expiration)
+                .setIssuedAt(new Date(System.currentTimeMillis()))
+                .setExpiration(new Date(System.currentTimeMillis() + JWT_REFRESH_TOKEN_VALIDITY))
                 .signWith(signatureAlgorithm, SECRET_KEY)
                 .compact();
     }
 
     public String generateTokenWithClaims(Users userInfo) {
-        Date issuedAt = new Date(System.currentTimeMillis());
-        Date expiration = new Date(System.currentTimeMillis() + JWT_TOKEN_VALIDITY);
-
         Map<String, Object> newClaims = new HashMap<>();
         newClaims.put("sub", userInfo.getUsername());
         newClaims.put("oid", userInfo.getUserId());
@@ -127,8 +115,8 @@ public class JwtTokenUtil implements Serializable {
                 .setHeaderParam("typ", "JWT")
                 .setClaims(newClaims)
                 .setIssuer("https://intproj23.sit.kmutt.ac.th/ssa3/")
-                .setIssuedAt(issuedAt)
-                .setExpiration(expiration)
+                .setIssuedAt(new Date(System.currentTimeMillis()))
+                .setExpiration(new Date(System.currentTimeMillis() + JWT_TOKEN_VALIDITY))
                 .signWith(signatureAlgorithm, SECRET_KEY)
                 .compact();
     }
@@ -139,4 +127,3 @@ public class JwtTokenUtil implements Serializable {
     }
 
 }
-
