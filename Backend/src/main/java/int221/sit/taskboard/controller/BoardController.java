@@ -5,11 +5,13 @@ import int221.sit.taskboard.DTO.boards.BoardForCreated;
 import int221.sit.taskboard.DTO.boards.BoardUpdateResponse;
 import int221.sit.taskboard.Jwt.JwtTokenUtil;
 import int221.sit.taskboard.entities.itbkk_db.Boards;
+import int221.sit.taskboard.entities.itbkk_db.Collaborator;
 import int221.sit.taskboard.entities.itbkk_db.UserList;
 import int221.sit.taskboard.exceptions.*;
 import int221.sit.taskboard.repositories.task.BoardRepository;
 import int221.sit.taskboard.repositories.task.UserListRepository;
 import int221.sit.taskboard.services.BoardService;
+import int221.sit.taskboard.services.CollaboratorService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.modelmapper.ModelMapper;
@@ -41,15 +43,16 @@ public class BoardController {
     @Autowired
     private BoardRepository boardRepository;
 
+    @Autowired
+    private CollaboratorService collaboratorService;
+
     @GetMapping("")
     public ResponseEntity<Map<String, List<BoardDTO>>> getAllBoards(@RequestHeader(value = "Authorization", required = false) String token) {
-
         if (token != null && token.startsWith("Bearer ")) {
             String jwtToken = token.substring(7);
             String userId = jwtTokenUtil.getUserIdFromToken(jwtToken);
 
             Map<String, List<BoardDTO>> boards = boardService.getPersonalAndCollabBoards(userId);
-
             return ResponseEntity.ok(boards);
         } else {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
@@ -86,11 +89,18 @@ public class BoardController {
         boolean isOwner = boardDTO.getOwner() != null && boardDTO.getOwner().getUserId().equals(userId);
 
         if (isOwner) {
+            boardDTO.setAccessRight("OWNER");
             return ResponseEntity.ok(boardDTO); // ส่งข้อมูลบอร์ดกลับไป
-        } else {
-            throw new AccessDeniedException("Access denied");
         }
 
+        // ตรวจสอบว่า userId เป็น collaborator หรือไม่
+        Collaborator collaborator = collaboratorService.findCollaboratorByUserIdAndBoardId(userId, boardId);
+        if (collaborator != null) {
+            boardDTO.setAccessRight(collaborator.getAccessRight().name()); // ตั้งค่า accessRight สำหรับ collaborator
+            return ResponseEntity.ok(boardDTO); // ส่งข้อมูลบอร์ดกลับไปถ้าเป็น collaborator
+        }
+
+        throw new AccessDeniedException("Access denied");
     }
 
     @PostMapping("")

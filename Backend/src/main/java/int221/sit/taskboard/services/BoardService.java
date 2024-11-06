@@ -111,16 +111,19 @@ public class BoardService {
     }
 
     public Map<String, List<BoardDTO>> getPersonalAndCollabBoards(String userId) {
+        // ดึงบอร์ดที่เป็นเจ้าของ
         List<Boards> ownedBoards = boardRepository.findAllBoardByUserId(userId);
         List<BoardDTO> personalBoards = ownedBoards.stream()
-                .map(this::convertToDTO)
+                .map(board -> convertToDTO(board, "OWNER"))
                 .collect(Collectors.toList());
 
-        List<Collaborator> collaboratorBoards = collaboratorRepository.findAllByUser_UserListId(userId);
-        List<BoardDTO> collabBoards = collaboratorBoards.stream()
-                .map(collaborator -> convertToDTO(collaborator.getBoard()))
+        // ดึงบอร์ดที่ผู้ร่วมงานมีสิทธิ์เข้าถึง
+        List<Collaborator> collaborators = collaboratorRepository.findAllByUser_UserListId(userId);
+        List<BoardDTO> collabBoards = collaborators.stream()
+                .map(collaborator -> convertToDTO(collaborator.getBoard(), collaborator.getAccessRight().name()))
                 .collect(Collectors.toList());
 
+        // สร้างแผนที่ที่เก็บข้อมูลบอร์ดส่วนตัวและบอร์ดร่วม
         Map<String, List<BoardDTO>> boardMap = new HashMap<>();
         boardMap.put("personalBoards", personalBoards);
         boardMap.put("collabBoards", collabBoards);
@@ -128,7 +131,7 @@ public class BoardService {
         return boardMap;
     }
 
-    private BoardDTO convertToDTO(Boards board) {
+    private BoardDTO convertToDTO(Boards board, String accessRight) {
         BoardDTO boardDTO = new BoardDTO();
 
         // แมปฟิลด์ทีละฟิลด์จาก Boards ไปยัง BoardDTO
@@ -136,6 +139,7 @@ public class BoardService {
         boardDTO.setBoardName(board.getBoardName()); // map boardName
         boardDTO.setVisibility(board.getBoardVisibility().toString()); // map visibility
 
+        // ดึงข้อมูลเจ้าของบอร์ด
         SharedBoard sharedBoard = sharedBoardRepository.findByBoard(board);
         if (sharedBoard != null && sharedBoard.getOwner() != null) {
             UserList owner = sharedBoard.getOwner();
@@ -148,6 +152,10 @@ public class BoardService {
             boardDTO.setOwner(ownerResponse);
         } else {
             boardDTO.setOwner(null);
+        }
+
+        if (accessRight != null) {
+            boardDTO.setAccessRight(accessRight);
         }
 
         return boardDTO;
@@ -220,4 +228,11 @@ public class BoardService {
         // บันทึก entity หลังจากทำการอัปเดต
         return boardRepository.save(boardEntity);
     }
+
+    @Transactional("taskBoardTransactionManager")
+    public Boards getMainBoardById(String boardId) {
+        return boardRepository.findById(boardId)
+                .orElseThrow(() -> new ItemNotFoundException("Board not found with id: " + boardId));
+    }
+
 }

@@ -4,15 +4,22 @@ import int221.sit.taskboard.DTO.collaborators.CollaboratorListResponseDTO;
 import int221.sit.taskboard.DTO.collaborators.CollaboratorResponseDTO;
 import int221.sit.taskboard.entities.itbkk_db.Boards;
 import int221.sit.taskboard.entities.itbkk_db.Collaborator;
-import int221.sit.taskboard.entities.itbkk_db.SharedBoard;
+import int221.sit.taskboard.entities.itbkk_db.UserList;
+import int221.sit.taskboard.entities.itbkk_shared.Users;
+import int221.sit.taskboard.exceptions.BadRequestException;
+import int221.sit.taskboard.exceptions.ConflictException;
 import int221.sit.taskboard.exceptions.ItemNotFoundException;
 import int221.sit.taskboard.repositories.auth.UserRepository;
 import int221.sit.taskboard.repositories.task.BoardRepository;
 import int221.sit.taskboard.repositories.task.CollaboratorRepository;
-import int221.sit.taskboard.repositories.task.SharedBoardRepository;
+import int221.sit.taskboard.repositories.task.UserListRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -26,7 +33,13 @@ public class CollaboratorService {
     private UserRepository userRepository;
 
     @Autowired
+    private UserListRepository userListRepository;
+
+    @Autowired
     private CollaboratorRepository collaboratorRepository;
+
+    @Autowired
+    private JwtUserDetailsService jwtUserDetailsService;
 
     // ดึงรายชื่อผู้ร่วมงานทั้งหมดในบอร์ด
     public CollaboratorListResponseDTO getCollaboratorsByBoardId(String boardId) {
@@ -49,23 +62,69 @@ public class CollaboratorService {
     }
 
     public CollaboratorResponseDTO getCollaboratorByCollabId(String boardId, String collabId) {
-        Boards board = boardRepository.findByBoardId(boardId);
-
-        Long collabIdLong = Long.valueOf(collabId);
-        Collaborator collaborator = collaboratorRepository.findCollaboratorByCollabId(collabIdLong);
-
+        Collaborator collaborator = collaboratorRepository.findCollaboratorByCollabIdAndBoardId(collabId, boardId);
         if (collaborator == null) {
-            throw new ItemNotFoundException("Collaborator not found!");
+            throw new ItemNotFoundException("Collaborator not found for the specified board.");
         }
 
-        CollaboratorResponseDTO response = new CollaboratorResponseDTO(
+        return new CollaboratorResponseDTO(
                 collaborator.getUser().getUserListId(),
                 collaborator.getUser().getName(),
                 collaborator.getUser().getEmail(),
                 collaborator.getAccessRight(),
-                collaborator.getAddedOn());
+                collaborator.getAddedOn()
+        );
+    }
 
-        return response;
+    public CollaboratorResponseDTO addCollaborator(String boardId, String collaboratorEmail, String accessRight) {
+        // ตรวจสอบว่าบอร์ดมีอยู่หรือไม่
+        Boards board = boardRepository.findById(boardId)
+                .orElseThrow(() -> new ItemNotFoundException("Board not found"));
+
+        // ตรวจสอบว่าผู้ใช้ที่ต้องการเพิ่มมีอยู่ในระบบหรือไม่
+        UserDetails userDetails = jwtUserDetailsService.loadUserByEmail(collaboratorEmail.trim());
+        UserList user = userListRepository.findByUsername(userDetails.getUsername());
+
+        if (user == null) {
+           throw new ItemNotFoundException("User not found");
+        }
+
+        // ตรวจสอบว่าผู้ใช้เป็นผู้ร่วมงานอยู่แล้วหรือไม่
+        if (hasCollaborator(boardId, collaboratorEmail)) {
+            throw new ConflictException("The user is already a collaborator of this board.");
+        }
+
+        // สร้างผู้ร่วมงานใหม่
+        Collaborator collaborator = new Collaborator();
+        collaborator.setBoard(board);
+        collaborator.setUser(user);
+        collaborator.setAccessRight(Collaborator.AccessRight.valueOf(accessRight.toUpperCase())); // แปลงค่าเป็น Enum
+        collaborator.setAddedOn(ZonedDateTime.now());
+
+        // บันทึกผู้ร่วมงานในฐานข้อมูล
+        collaboratorRepository.save(collaborator);
+
+        // สร้างและส่งกลับ DTO สำหรับผู้ร่วมงานที่ถูกเพิ่ม
+        return new CollaboratorResponseDTO(
+                user.getUserListId(),
+                user.getName(),
+                user.getEmail(),
+                collaborator.getAccessRight(),
+                collaborator.getAddedOn()
+        );
+    }
+
+    public boolean hasCollaborator(String boardId, String collaboratorEmail){
+        Collaborator collaborator = collaboratorRepository.findByBoardIdAndUserEmail(boardId, collaboratorEmail);
+        return collaborator != null;
+    }
+
+    public Collaborator findCollaboratorByUserIdAndBoardId(String userId, String boardId) {
+        // ค้นหา collaborator ที่ตรงกับ userId และ boardId
+        return collaboratorRepository.findByBoard_BoardId(boardId).stream()
+                .filter(collab -> collab.getUser().getUserListId().equals(userId))
+                .findFirst()
+                .orElse(null); // คืนค่า null ถ้าไม่พบ
     }
 }
 

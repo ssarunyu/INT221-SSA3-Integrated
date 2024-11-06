@@ -23,7 +23,10 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
-public class TaskServiceV3 {
+public class
+
+
+TaskServiceV3 {
     @Autowired
     private TaskListRepository taskRepository;
 

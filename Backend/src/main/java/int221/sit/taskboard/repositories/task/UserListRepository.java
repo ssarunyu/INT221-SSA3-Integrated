@@ -9,4 +9,6 @@ public interface UserListRepository extends JpaRepository<UserList, String> {
     UserList findByUsername(String username);
 
     UserList findByUserListId(String userListId);
+
+    Optional<UserList> findByEmail(String email);
 }

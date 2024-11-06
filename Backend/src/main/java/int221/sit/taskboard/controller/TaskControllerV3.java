@@ -6,6 +6,7 @@ import int221.sit.taskboard.DTO.tasks.TaskAndStatusObject;
 import int221.sit.taskboard.DTO.tasks.TaskListDetail;
 import int221.sit.taskboard.DTO.tasks.TaskShortDetail;
 import int221.sit.taskboard.Jwt.JwtTokenUtil;
+import int221.sit.taskboard.entities.itbkk_db.Collaborator;
 import int221.sit.taskboard.entities.itbkk_db.StatusList;
 import int221.sit.taskboard.exceptions.AccessDeniedException;
 import int221.sit.taskboard.exceptions.BadRequestException;
@@ -148,6 +149,7 @@ public class TaskControllerV3 {
 
         // ถ้าผู้ใช้มีสิทธิ์เข้าถึงบอร์ดนี้ ให้ดึง task list และส่งข้อมูลกลับไป
         List<TaskShortDetail> tasks = service.getAllTasksSortedAndFilterForBoard(boardId, statuses, sortDirection, sortBy);
+
         return ResponseEntity.ok(tasks);
     }
 

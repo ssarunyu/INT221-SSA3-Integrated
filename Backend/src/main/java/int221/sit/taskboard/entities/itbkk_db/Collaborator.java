@@ -1,5 +1,6 @@
 package int221.sit.taskboard.entities.itbkk_db;
 
+import int221.sit.taskboard.entities.itbkk_shared.Users;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
@@ -14,7 +15,7 @@ import java.time.ZonedDateTime;
 public class Collaborator {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long collabId;
+    private String collabId;
 
     @ManyToOne
     @JoinColumn(name = "userId", nullable = false)

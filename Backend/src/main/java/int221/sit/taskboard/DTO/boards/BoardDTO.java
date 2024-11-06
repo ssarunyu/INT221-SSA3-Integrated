@@ -13,9 +13,10 @@ import lombok.Setter;
 @JsonPropertyOrder({"id", "boardName", "visibility", "owner"})
 public class BoardDTO {
     @Size(max = 10)
-    private String Id;
+    private String id;
     @Size(max = 120)
     private String boardName;
     private String visibility;
     private UserListResponse owner;
+    private String accessRight;
 }
