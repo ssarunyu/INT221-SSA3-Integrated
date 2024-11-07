@@ -28,13 +28,14 @@ public class AccessControlService {
         boolean isOwner = board.getOwnerId().equals(userId);
         boolean isPrivate = board.getBoardVisibility() == Boards.Visibility.PRIVATE;
         boolean isPublic = board.getBoardVisibility() == Boards.Visibility.PUBLIC;
+        boolean hasValidToken = (token != null && !token.isEmpty());
 
         // ตรวจสอบการเข้าถึงตามสถานะของบอร์ด
-        if (isPublic && (token == null || token.isEmpty())) {
+        if (isPublic && !hasValidToken) {
             return true; // อนุญาตเข้าถึงบอร์ด public โดยไม่มี token
         }
 
-        if (isPrivate && (token == null || token.isEmpty())) {
+        if (isPrivate  && !hasValidToken) {
             throw new AccessDeniedException("Access denied: private board requires authentication.");
         }
 

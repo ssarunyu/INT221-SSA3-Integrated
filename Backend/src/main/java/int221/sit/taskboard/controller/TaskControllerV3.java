@@ -11,10 +11,7 @@ import int221.sit.taskboard.entities.itbkk_db.StatusList;
 import int221.sit.taskboard.exceptions.AccessDeniedException;
 import int221.sit.taskboard.exceptions.BadRequestException;
 import int221.sit.taskboard.exceptions.ItemNotFoundException;
-import int221.sit.taskboard.services.BoardService;
-import int221.sit.taskboard.services.StatusListService;
-import int221.sit.taskboard.services.StatusServiceV3;
-import int221.sit.taskboard.services.TaskServiceV3;
+import int221.sit.taskboard.services.*;
 import jakarta.validation.Valid;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,6 +39,12 @@ public class TaskControllerV3 {
 
     @Autowired
     private JwtTokenUtil jwtTokenUtil;
+
+    @Autowired
+    private AccessRightService accessRightService;
+
+    @Autowired
+    private AccessControlService accessControlService;
 
     @PostMapping("/{board_id}/tasks")
     public ResponseEntity<TaskAndStatusObject> addNewTask(
@@ -107,7 +110,6 @@ public class TaskControllerV3 {
         return ResponseEntity.status(HttpStatus.CREATED).body(createdTask);
     }
 
-
     @GetMapping("/{board_id}/tasks")
     public ResponseEntity<Object> getAllTasks(
             @PathVariable("board_id") String boardId,
@@ -116,40 +118,26 @@ public class TaskControllerV3 {
             @RequestParam(value = "sortDirection", defaultValue = "asc") String sortDirection,
             @RequestParam(value = "sortBy", defaultValue = "createdOn") String sortBy) {
 
-        // ตรวจสอบบอร์ดและดึงข้อมูลบอร์ด
         BoardDTO boardDTO = boardService.getBoardById(boardId);
-
-        // ถ้าไม่เจอบอร์ด ให้ส่ง response ว่าไม่พบข้อมูล
         if (boardDTO == null) {
             throw new ItemNotFoundException("Board not found !!!");
         }
 
-        // ตรวจสอบว่าบอร์ดเป็น public หรือ private
-        boolean isPublic = "public".equalsIgnoreCase(boardDTO.getVisibility());
-
-        // ถ้าเป็น private และไม่มีการส่ง Authorization header
-        if (!isPublic && (token == null || !token.startsWith("Bearer "))) {
-            throw new AccessDeniedException("Access denied! Private board requires authentication.");
-        }
-
-        // ถ้า token ถูกส่งเข้ามา ดึง userId จาก JWT token
         String userId = null;
         if (token != null && token.startsWith("Bearer ")) {
             String jwtToken = token.substring(7);
             userId = jwtTokenUtil.getUserIdFromToken(jwtToken);
         }
 
-        // ตรวจสอบว่าผู้ใช้เป็นเจ้าของบอร์ดหรือไม่
-        boolean isOwner = (userId != null) && boardDTO.getOwner().getUserId().equals(userId);
-
-        // ถ้าบอร์ดเป็น private และผู้ใช้ไม่ใช่เจ้าของ ให้ส่ง response ว่า access denied
-        if (!isOwner && !isPublic) {
+        // ตรวจสอบสิทธิ์การเข้าถึงบอร์ดโดยใช้ AccessControlService
+        boolean hasAccess = accessControlService.hasAccess(userId, boardId, token, Collaborator.AccessRight.READ);
+        // ถ้าผู้ใช้ไม่มีสิทธิ์เข้าถึงบอร์ดนี้ ให้ส่ง response ว่า access denied
+        if (!hasAccess) {
             throw new AccessDeniedException("Access denied!!");
         }
 
         // ถ้าผู้ใช้มีสิทธิ์เข้าถึงบอร์ดนี้ ให้ดึง task list และส่งข้อมูลกลับไป
         List<TaskShortDetail> tasks = service.getAllTasksSortedAndFilterForBoard(boardId, statuses, sortDirection, sortBy);
-
         return ResponseEntity.ok(tasks);
     }
 
@@ -159,20 +147,9 @@ public class TaskControllerV3 {
             @RequestHeader(value = "Authorization", required = false) String token,
             @PathVariable("task_id") Integer taskId) {
 
-        // ตรวจสอบบอร์ดและดึงข้อมูลบอร์ด
         BoardDTO boardDTO = boardService.getBoardById(boardId);
-
-        // ถ้าไม่เจอบอร์ด ให้ส่ง response ว่าไม่พบข้อมูล
         if (boardDTO == null) {
             throw new ItemNotFoundException("Board not found !!!");
-        }
-
-        // ตรวจสอบว่าบอร์ดเป็น public หรือ private
-        boolean isPublic = "public".equalsIgnoreCase(boardDTO.getVisibility());
-
-        // ถ้าเป็น private และไม่มีการส่ง Authorization header
-        if (!isPublic && (token == null || !token.startsWith("Bearer "))) {
-            throw new AccessDeniedException("Access denied! Private board requires authentication.");
         }
 
         // ถ้า token ถูกส่งเข้ามา ดึง userId จาก JWT token
@@ -182,18 +159,14 @@ public class TaskControllerV3 {
             userId = jwtTokenUtil.getUserIdFromToken(jwtToken);
         }
 
-        // ตรวจสอบว่าผู้ใช้เป็นเจ้าของบอร์ดหรือไม่
-        boolean isOwner = (userId != null) && boardDTO.getOwner().getUserId().equals(userId);
-
-        // ถ้าบอร์ดเป็น private และผู้ใช้ไม่ใช่เจ้าของ ให้ส่ง response ว่า access denied
-        if (!isOwner && !isPublic) {
+        // ตรวจสอบสิทธิ์การเข้าถึงบอร์ดโดยใช้ AccessControlService
+        boolean hasAccess = accessControlService.hasAccess(userId, boardId, token, Collaborator.AccessRight.READ);
+        // ถ้าผู้ใช้ไม่มีสิทธิ์เข้าถึงบอร์ดนี้ ให้ส่ง response ว่า access denied
+        if (!hasAccess) {
             throw new AccessDeniedException("Access denied!!");
         }
 
-        // ดึง task ตาม boardId และ taskId
         TaskListDetail task = service.getTaskById(boardId, taskId);
-
-        // ถ้าไม่เจอ task ให้โยนข้อผิดพลาดว่าไม่พบ task
         if (task == null) {
             throw new ItemNotFoundException("Task not found !!!");
         }
@@ -209,10 +182,7 @@ public class TaskControllerV3 {
             @RequestBody(required = false) TaskAndStatusInt taskLists,
             @RequestHeader("Authorization") String token) {
 
-        // ตรวจสอบว่า boardId ถูกต้องหรือไม่
         BoardDTO boardDTO = boardService.getBoardById(boardId);
-
-        // ถ้าไม่เจอบอร์ด ให้ส่ง response ว่าไม่พบข้อมูล
         if (boardDTO == null) {
             throw new ItemNotFoundException("Board not found");
         }

@@ -5,15 +5,14 @@ import int221.sit.taskboard.DTO.statuses.StatusWithTaskCountDTO;
 import int221.sit.taskboard.DTO.tasks.TaskAndStatusInt;
 import int221.sit.taskboard.DTO.tasks.TaskAndStatusObjShort;
 import int221.sit.taskboard.Jwt.JwtTokenUtil;
+import int221.sit.taskboard.entities.itbkk_db.Boards;
+import int221.sit.taskboard.entities.itbkk_db.Collaborator;
 import int221.sit.taskboard.entities.itbkk_db.StatusList;
 import int221.sit.taskboard.entities.itbkk_db.TaskList;
 import int221.sit.taskboard.exceptions.AccessDeniedException;
 import int221.sit.taskboard.exceptions.BadRequestException;
 import int221.sit.taskboard.exceptions.ItemNotFoundException;
-import int221.sit.taskboard.services.BoardService;
-import int221.sit.taskboard.services.StatusServiceV3;
-import int221.sit.taskboard.services.TaskListService;
-import int221.sit.taskboard.services.TaskServiceV3;
+import int221.sit.taskboard.services.*;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -42,42 +41,37 @@ public class StatusControllerV3 {
     @Autowired
     private JwtTokenUtil jwtTokenUtil;
 
+    @Autowired
+    private AccessRightService accessRightService;
+
+    @Autowired
+    private AccessControlService accessControlService;
+
     //แสดง status ทั้งหมดใน boards
     @GetMapping("/{board_id}/statuses")
     public ResponseEntity<Object> getAllStatuses(@PathVariable("board_id") String boardId,
                                                  @RequestHeader(value = "Authorization", required = false) String token) {
-
-        // ตรวจสอบบอร์ดและดึงข้อมูลบอร์ด
         BoardDTO boardDTO = boardService.getBoardById(boardId);
-
-        // ถ้าไม่เจอบอร์ด ให้ส่ง response ว่าไม่พบข้อมูล
         if (boardDTO == null) {
             throw new ItemNotFoundException("Board not found !!!");
         }
 
-        // ตรวจสอบว่าบอร์ดเป็น public หรือ private
-        boolean isPublic = "public".equalsIgnoreCase(boardDTO.getVisibility());
-
-        // ถ้าเป็น public สามารถเข้าถึงได้โดยไม่ต้องใช้ token
-        if (isPublic) {
+        Boards.Visibility visibility = Boards.Visibility.valueOf(boardDTO.getVisibility().toUpperCase());
+        // ถ้าเป็นบอร์ด public สามารถเข้าถึงได้โดยไม่ต้องใช้ token
+        if (visibility == Boards.Visibility.PUBLIC) {
             List<StatusWithTaskCountDTO> statuses = statusService.getAllStatusesByBoardId(boardId);
             return ResponseEntity.ok(statuses);
         }
 
-        // ถ้าไม่มีการส่ง Authorization header และบอร์ดเป็น private
-        if (token == null || !token.startsWith("Bearer ")) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Access denied! Private board requires authentication.");
+        // ตรวจสอบสิทธิ์การเข้าถึงบอร์ดโดยใช้ AccessControlService
+        String userId = null;
+        if (token != null && token.startsWith("Bearer ")) {
+            String jwtToken = token.substring(7);
+            userId = jwtTokenUtil.getUserIdFromToken(jwtToken);
         }
 
-        // ดึง userId จาก JWT token
-        String jwtToken = token.substring(7);
-        String userId = jwtTokenUtil.getUserIdFromToken(jwtToken);
-
-        // ตรวจสอบว่าผู้ใช้เป็นเจ้าของบอร์ดหรือไม่
-        boolean isOwner = boardDTO.getOwner().getUserId().equals(userId);
-
-        // ถ้าบอร์ดเป็น private และผู้ใช้ไม่ใช่เจ้าของ ให้ส่ง response ว่า access denied
-        if (!isOwner) {
+        boolean hasAccess = accessControlService.hasAccess(userId, boardId, token, Collaborator.AccessRight.READ);
+        if (!hasAccess) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Access denied! You do not have permission to access this board.");
         }
 
@@ -98,43 +92,33 @@ public class StatusControllerV3 {
     public ResponseEntity<Object> getStatusById(@PathVariable("board_id") String boardId,
                                                 @PathVariable("status_id") Integer statusId,
                                                 @RequestHeader(value = "Authorization", required = false) String token) {
-        // ตรวจสอบบอร์ดและดึงข้อมูลบอร์ด
         BoardDTO boardDTO = boardService.getBoardById(boardId);
-
-        // ถ้าไม่เจอบอร์ด ให้ส่ง response ว่าไม่พบข้อมูล
         if (boardDTO == null) {
             throw new ItemNotFoundException("Board not found !!!");
         }
 
-        // ตรวจสอบว่าบอร์ดเป็น public หรือ private
-        boolean isPublic = "public".equalsIgnoreCase(boardDTO.getVisibility());
-
-        // ถ้าเป็น public สามารถเข้าถึงได้โดยไม่ต้องใช้ token
-        if (isPublic) {
-            StatusList statusList = statusService.getStatusByIdAndBoardId(boardId, statusId);
-            return ResponseEntity.ok(statusList);
+        Boards.Visibility visibility = Boards.Visibility.valueOf(boardDTO.getVisibility().toUpperCase());
+        // ถ้าเป็นบอร์ด public สามารถเข้าถึงได้โดยไม่ต้องใช้ token
+        if (visibility == Boards.Visibility.PUBLIC) {
+            List<StatusWithTaskCountDTO> statuses = statusService.getAllStatusesByBoardId(boardId);
+            return ResponseEntity.ok(statuses);
         }
 
-        // ถ้าไม่มีการส่ง Authorization header และบอร์ดเป็น private
-        if (token == null || !token.startsWith("Bearer ")) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Access denied! Private board requires authentication.");
+        // ตรวจสอบสิทธิ์การเข้าถึงบอร์ดโดยใช้ AccessControlService
+        String userId = null;
+        if (token != null && token.startsWith("Bearer ")) {
+            String jwtToken = token.substring(7);
+            userId = jwtTokenUtil.getUserIdFromToken(jwtToken);
         }
 
-        // ดึง userId จาก JWT token
-        String jwtToken = token.substring(7);
-        String userId = jwtTokenUtil.getUserIdFromToken(jwtToken);
-
-        // ตรวจสอบว่าผู้ใช้เป็นเจ้าของบอร์ดหรือไม่
-        boolean isOwner = boardDTO.getOwner().getUserId().equals(userId);
-
-        // ถ้าเป็นเจ้าของบอร์ด ให้ดึงสถานะตาม boardId และ statusId
-        if (isOwner) {
-            StatusList statusList = statusService.getStatusByIdAndBoardId(boardId, statusId);
-            return ResponseEntity.ok(statusList);
-        } else {
-            // ถ้าผู้ใช้ไม่ใช่เจ้าของบอร์ด ให้ return 403 Forbidden
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Access denied! You are not the owner of this private board.");
+        boolean hasAccess = accessControlService.hasAccess(userId, boardId, token, Collaborator.AccessRight.READ);
+        if (!hasAccess) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Access denied! You do not have permission to access this board.");
         }
+
+        // ถ้ามีสิทธิ์เข้าถึงบอร์ดนี้ ให้ดึงสถานะตาม boardId และ statusId
+        StatusList statusList = statusService.getStatusByIdAndBoardId(boardId, statusId);
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Access denied! You are not the owner of this private board.");
     }
 
     //สร้าง status ของบอร์ดนั้นๆ
