@@ -1,38 +1,48 @@
 <script setup>
-import { ref } from "vue";
-import router from "@/router";
-import { postLogin } from "@/lib/fetchMethod.js";
-import { useUserStore } from "@/stores/UserStore.js";
+  import { ref } from "vue"
+  import router from "@/router"
+  import { postLogin } from "@/lib/fetchMethod.js"
 
-const userStore = useUserStore();
-
-const user = ref({});
-const username = ref("");
-const password = ref("");
-const userIncorrect = ref("");
-const userLogin = async () => {
-  user.value = {
-    username: username.value,
-    password: password.value,
-  };
-  try {
-    const res = await postLogin(import.meta.env.VITE_AUTH_URL, user.value);
-    if (res.ok) {
-      router.push({ name: "Board" });
-    } else {
-      userIncorrect.value = "Username or Password is incorrect";
-    }
-  } catch (error) {
-    console.log(error);
+  // ERROR
+  const errorMessage = ref("")
+  const showError = message => {
+    errorMessage.value = message
+    setTimeout(() => {
+      errorMessage.value = ""
+    }, 10000)
   }
-};
+  const closeErrorBox = () => {
+    errorMessage.value = ""
+  }
 
-const showPassword = ref(false);
+  const user = ref({})
+  const username = ref("")
+  const password = ref("")
+  const userIncorrect = ref("")
+  const userLogin = async () => {
+    user.value = {
+      username: username.value,
+      password: password.value,
+    }
 
-function togglePasswordVisibility() {
-  showPassword.value = !showPassword.value;
-}
+    try {
+      const res = await postLogin(import.meta.env.VITE_AUTH_URL, user.value)
+      if (res.ok) {
+        router.push({ name: "Board" })
+      } else {
+        userIncorrect.value = "Username or Password is incorrect"
+        showError(userIncorrect.value)
+      }
+    } catch (error) {
+      console.log(error)
+      showError("Username or Password is incorrect")
+    }
+  }
 
+  const showPassword = ref(false)
+  function togglePasswordVisibility() {
+    showPassword.value = !showPassword.value
+  }
 </script>
 
 <template>
@@ -51,7 +61,6 @@ function togglePasswordVisibility() {
         <p class="mb-8 text-gray-500">
           Welcome to Kradan Kanban of SSA3 group.
         </p>
-
         <!-- Username Input -->
         <div class="w-full mb-4">
           <label
@@ -119,6 +128,19 @@ function togglePasswordVisibility() {
               />
             </button>
           </label>
+          <!-- Error Message Box -->
+          <div
+            v-if="errorMessage"
+            class="relative p-2.5 my-3 text-red-800 bg-red-100 border border-red-300 rounded-lg"
+          >
+            {{ errorMessage }}
+            <button
+              @click="closeErrorBox"
+              class="absolute p-0 transform -translate-y-1/2 border-none cursor-pointer top-1/2 right-2 bg-none"
+            >
+              <img src="@/assets/close.svg" alt="close" class="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         <!-- Login Button -->
@@ -146,7 +168,7 @@ function togglePasswordVisibility() {
 </template>
 
 <style scoped>
-button {
-  font-weight: bold;
-}
+  button {
+    font-weight: bold;
+  }
 </style>

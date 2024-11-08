@@ -308,57 +308,29 @@ async function patchVisi(url, boardId, type) {
 }
 
 // NOTE: Change to use user stores
-import { useUserStore } from "@/stores/UserStore"
 import { useAuthStore } from '@/stores/authStore';
 
 async function postLogin(url, obj) {
     const authStore = useAuthStore();
-    try {
-        const response = await fetch(url, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(
-                { userName: obj.username, password: obj.password }
-            )
-        });
+    const response = await fetch(url, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(
+            { userName: obj.username, password: obj.password }
+        )
+    });
 
-        if (response.status === 200) {
-            const token = await response.json();
-            // NOTE: Set to localstorage
-            authStore.setTokens(token.access_token, token.refresh_token, token);
-            authStore.setPayload(jwtDecode(token.access_token));
-
-            // Fetch user's boards after login
-            const userBoardsResponse = await fetch(`${import.meta.env.VITE_BASE_URL}/v3/boards`, {
-                method: "GET",
-                headers: {
-                    "Authorization": `Bearer ${token.access_token}`
-                }
-            });
-            
-            if (userBoardsResponse.ok) {
-                const { personalBoards, collabBoards } = await userBoardsResponse.json();
-                console.log('Personal Boards:', personalBoards); 
-                console.log('Collaborative Boards:', collabBoards);
-
-                if (personalBoards.length === 1) {
-                    router.push({ name: 'Home', params: { boardId: personalBoards[0].id } });
-                } else {
-                    router.push({ name: 'Board' });
-                }
-            } else {
-                console.error('Error fetching user boards:', userBoardsResponse.statusText);
-                router.push({ name: 'Board' });
-            }
-
-            return response;
-        } else {
-            throw new Error('Login failed: ' + response.statusText);
-        }
-    } catch (error) {
-        console.log(error);
+    if (response.status === 200) {
+        const token = await response.json();
+        // NOTE: Set to localstorage
+        authStore.setTokens(token.access_token, token.refresh_token, token);
+        authStore.setPayload(jwtDecode(token.access_token));
+        return response;
+    } else {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Login failed: ' + response.statusText);
     }
 }
 
