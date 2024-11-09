@@ -257,7 +257,6 @@
     localStorage.removeItem("payload")
     router.push("/login")
   }
-
 </script>
 
 <template>
@@ -275,34 +274,31 @@
     @close="deletePopupStatus = false"
     @confirm="deleteConfirm()"
   />
-  <div class="w-full min-h-screen">
+  <div class="w-full min-h-screen bg-gradient-to-r from-[#ffffff] to-[#bbe6ff]">
     <!-- Nav -->
-    <div class="flex items-center justify-between p-5 bg-slate-800">
+    <div
+      class="flex items-center justify-between p-5 bg-gradient-to-r from-[#4195CC] to-[#155a88] text-white rounded-b-lg shadow-lg"
+    >
       <h1
+        class="text-3xl font-bold transition-transform cursor-pointer hover:scale-105"
         @click="router.push({ name: 'Board' })"
-        class="text-2xl font-bold text-white"
       >
         ITBKK-SSA3 Taskboard
       </h1>
-      <!-- NOTE: Load Data from 'payload' -->
-      <!-- User Profile Section 2 -->
-      <div
-        v-if="userAuthItem"
-        class="flex items-center justify-end gap-4 p-4 bg-gray-800 rounded-lg shadow-lg"
-      >
-        <span class="text-right text-white">
-          <div class="text-sm font-semibold">{{ userAuthItem.name }}</div>
-          <div class="text-xs text-gray-300">{{ userAuthItem.email }}</div>
+      <div class="flex items-center gap-4">
+        <span class="text-sm text-right">
+          <div class="font-semibold">{{ userAuthItem.name }}</div>
+          <div>{{ userAuthItem.email }}</div>
         </span>
         <img
           src="@/assets/profile-user.svg"
           alt="User Profile"
-          class="object-cover w-12 h-12 transition duration-200 border-2 border-gray-600 rounded-full cursor-pointer hover:border-gray-400"
+          class="w-12 h-12 border-2 border-white rounded-full cursor-pointer hover:bg-[#17415e] transition-transform hover:scale-105"
           @click="openUserInfoPopup"
         />
       </div>
     </div>
-    <div class="flex flex-col p-5 space-y-4">
+    <div class="flex flex-col px-5 space-y-4">
       <!-- Filter -->
       <!-- <div class="flex">
                 <div class="itbkk-status-filter dropdown dropdown-bottom">
@@ -323,19 +319,18 @@
                     </div>
                 </div>
             </div> -->
-      <!-- Status Page button -->
-      <div class="flex justify-end">
+      <!-- Status Page button and Toggle visibility button on the same line -->
+      <div class="flex items-center justify-end px-20">
+        <!-- Status Setting Button -->
         <div
-          class="px-5 py-3 rounded cursor-pointer itbkk-manage-status bg-slate-300"
+          class="px-5 py-3 rounded-b-lg cursor-pointer itbkk-manage-status duration-300 bg-[#63BAC4] hover:bg-[#5cadb6] text-white transition-transform hover:scale-95 mx-5"
           @click="router.push({ name: 'StatusView' })"
         >
-          Status Page
+          Status Setting
         </div>
-      </div>
-      <div v-if="boardDetail">
+
         <!-- Toggle visibility button -->
-        <div class="relative flex">
-          <input type="checkbox" class="absolute opacity-0" />
+        <div v-if="boardDetail" class="relative flex items-center space-x-2 bg-[#63BAC4] px-5 py-3 rounded-b-lg duration-300 transition-transform hover:scale-95 text-white">
           <button
             class="w-12 h-6 transition duration-200 bg-gray-300 rounded-full cursor-pointer itbkk-board-visibility disabled disabled:cursor-not-allowed"
             :class="{ 'bg-green-500': !isPrivate }"
@@ -347,24 +342,22 @@
               :style="
                 isPrivate
                   ? 'transform: translateX(0)'
-                  : 'transform: translateX(100%);'
+                  : 'transform: translateX(100%)'
               "
             ></div>
           </button>
           <p class="ml-3">{{ isPrivate ? "Private" : "Public" }} Board</p>
         </div>
-        <p class="text-2xl font-bold text-center">
-          {{ boardDetail.boardName }}
-        </p>
       </div>
       <!-- Head of table -->
       <div
-        class="flex items-center justify-between w-full p-3 font-bold text-white font-xl bg-slate-600"
+        class="flex items-center justify-between px-4 py-3 bg-[#FFE4EB] rounded-full shadow-sm border border-[#17415e] mx-20"
       >
-        <p>Title</p>
-        <p>Assignees</p>
-        <div class="flex items-center space-x-1">
+        <p class="flex-1 text-center">Title</p>
+        <p class="flex-1 text-center">Assignees</p>
+        <div class="flex items-center justify-center flex-1 space-x-1">
           <p>Status</p>
+          <!-- Icon for sorting (ถ้าจำเป็น) -->
           <!-- <div @click="changeSortStage()" class="p-2 transition duration-300 cursor-pointer"> -->
           <!-- <font-awesome-icon class="itbkk-status-sort" v-if="sortIcon" :icon="sortIcon" /> -->
           <!-- </div> -->
@@ -374,7 +367,7 @@
       <div class="flex flex-col items-center justify-center w-full space-y-5">
         <button
           @click="router.push({ name: 'AddTask' })"
-          class="w-full p-5 duration-300 rounded-md cursor-pointer itbkk-button-add disabled disabled:cursor-not-allowed bg-slate-200 text-slate-500 hover:bg-slate-300 hover:text-slate-700"
+          class="w-1/2 p-2 duration-300 rounded-lg cursor-pointer itbkk-button-add disabled disabled:cursor-not-allowed bg-[#FFE4EB] text-[#17415e] hover:bg-[#3b7fb3] hover:text-white shadow-inner"
           :disabled="!isOwner"
         >
           + Add New Task
@@ -384,7 +377,7 @@
         <div
           v-for="item in allTasks"
           :key="item.id"
-          class="relative flex items-center justify-between w-full p-3 border rounded itbkk-item"
+          class="relative flex items-center justify-between w-[90%] max-w-[1400px] p-3 rounded-md shadow-md itbkk-item transition-transform hover:scale-105 bg-[#FFE4EB]"
         >
           <div
             class="absolute left-0 w-1 h-10"
@@ -396,18 +389,18 @@
                 <p
                   tabindex="0"
                   role="button"
-                  class="m-1 text-2xl font-bold border-none btn"
+                  class="m-1 text-2xl font-bold border-none shadow-md btn"
                 >
                   :
                 </p>
                 <ul
                   tabindex="0"
-                  class="dropdown-content z-[1] menu p-2 shadow bg-white rounded-box w-40"
+                  class="dropdown-content z-[1] menu p-2 shadow bg-[#ffe9ee] rounded-box w-40"
                 >
                   <!-- NOTE: Edit must send params -->
                   <li>
                     <button
-                      class="itbkk-button-edit disabled disabled:cursor-not-allowed"
+                      class="px-2 py-1 text-sm text-white bg-blue-400 rounded-md shadow-xs itbkk-button-edit disabled disabled:cursor-not-allowed hover:bg-blue-700"
                       @click="
                         router.push({
                           name: 'EditTask',
@@ -421,7 +414,7 @@
                   </li>
                   <li>
                     <button
-                      class="itbkk-button-delete disabled disabled:cursor-not-allowed"
+                      class="px-2 py-1 mt-2 text-sm text-white bg-red-400 rounded-md shadow-xs itbkk-button-delete disabled disabled:cursor-not-allowed hover:bg-red-700"
                       @click="openDeletePopup(item.id)"
                       :disabled="!isOwner"
                     >
@@ -447,7 +440,7 @@
                 {{ item.title }}
               </p>
               <p
-                class="itbkk-assignees"
+                class="text-sm text-gray-500 itbkk-assignees"
                 :class="item.assignees === null ? 'italic text-gray-500' : ''"
               >
                 Assignees :
@@ -467,7 +460,7 @@
       </div>
     </div>
 
-        <!-- User Info Popup -->
+    <!-- User Info Popup -->
     <UserInfoPopup
       v-if="showUserInfoPopup"
       @close="closeUserInfoPopup"
@@ -475,3 +468,9 @@
     />
   </div>
 </template>
+
+<style scoped>
+  .itbkk-item {
+    margin-bottom: 0.75rem;
+  }
+</style>

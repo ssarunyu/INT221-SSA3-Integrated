@@ -17,7 +17,7 @@ const logout = () => {
     <div
       class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50"
     >
-      <div class="w-1/2 p-6 bg-white rounded-lg shadow-lg">
+      <div class="w-1/3 p-6 bg-white rounded-lg shadow-lg">
         <!-- User Info Header -->
         <div class="flex items-center mb-5 space-x-4">
           <img
@@ -53,7 +53,7 @@ const logout = () => {
         <div class="flex justify-end mt-6 space-x-4">
           <button
             @click="logout"
-            class="flex items-center px-4 py-2 text-white transition bg-red-500 rounded-md hover:bg-red-600"
+            class="flex items-center px-4 py-2 text-white transition bg-red-500 rounded-md hover:bg-red-700"
           >
             <img src="@/assets/alert.svg" class="h-5 mr-2 text-white fill-current" alt="Logout Icon" />
             <span class="font-semibold">Logout</span>
