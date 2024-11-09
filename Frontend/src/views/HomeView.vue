@@ -377,7 +377,7 @@
         <div
           v-for="item in allTasks"
           :key="item.id"
-          class="relative flex items-center justify-between w-[90%] max-w-[1400px] p-3 rounded-md shadow-md itbkk-item transition-transform hover:scale-105 bg-[#FFE4EB]"
+          class="relative flex items-center justify-between w-[90%] max-w-[1400px] p-3 rounded-md shadow-md itbkk-item bg-[#FFE4EB]"
         >
           <div
             class="absolute left-0 w-1 h-10"
