@@ -321,6 +321,11 @@
             </div> -->
       <!-- Status Page button and Toggle visibility button on the same line -->
       <div class="flex items-center justify-end px-20">
+        <!-- Collab manage -->
+        <button class="itbkk-manage-collaborator"
+        @click="router.push({ name: 'Collab' })">
+          <p>Manage Collaborator</p>
+        </button>
         <!-- Status Setting Button -->
         <div
           class="px-5 py-3 rounded-b-lg cursor-pointer itbkk-manage-status duration-300 bg-[#63BAC4] hover:bg-[#5cadb6] text-white transition-transform hover:scale-95 mx-5"
