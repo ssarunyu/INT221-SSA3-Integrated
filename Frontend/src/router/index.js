@@ -180,11 +180,14 @@ async function checkBoardAccess(to, from, next) {
     const boardId = to.params.boardId;
 
     const responseBoardDetail = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${boardId}`);
+    // const responseBoardCollab = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${boardId}/collabs`)
+
 
     const allowRoute = ['Home', 'StatusView', 'TaskDetail'];
 
     // Authenticated user with token
     if (token && userPayload) {
+
       if (responseBoardDetail.owner.userId === userPayload.oid) {
         to.meta.isOwner = true;
         return next(); // Owner can access all routes

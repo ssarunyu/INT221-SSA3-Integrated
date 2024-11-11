@@ -7,6 +7,8 @@ import AddCollab from '@/components/AddCollab.vue'
 const route = useRoute()
 
 const boardDetail = ref({})
+const collabDetail = ref()
+
 const showAddCollab = ref(false)
 const showRemoveModal = ref(false)
 
@@ -14,7 +16,11 @@ onMounted(async () => {
     const responseBoardDetail = await getData(
         `${import.meta.env.VITE_BASE_URL}/v3/boards/${route.params.boardId}`
     )
+    const responseCollab = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${route.params.boardId}/collabs`)
+    // Board detail
     boardDetail.value = responseBoardDetail
+    // Collab detail (detail of each collab in card)
+    collabDetail.value = responseCollab.collaborators
 })
 
 const openAddCollab = () => {
@@ -37,9 +43,8 @@ const confirmRemove = () => {
 <template>
     <div class="w-full h-screen bg-gradient-to-r from-[#ffffff] to-[#bbe6ff] ">
 
-        <div
-            class="flex items-center justify-between p-5 mb-10 bg-gradient-to-r from-[#4195CC] to-[#155a88] text-white rounded-b-lg shadow-lg">
-            <h1 class=""> Board </h1>
+        <div class="flex items-center justify-between p-5 mb-10 bg-gradient-to-r from-[#4195CC] to-[#155a88] text-white rounded-b-lg shadow-lg">
+            <router-link :to="{ name: 'Home' }">< Board</router-link>
         </div>
         
         <div class="p-6 bg-white rounded-lg max-w-3xl w-full mx-auto shadow-xl border border-gray-200">
@@ -60,18 +65,17 @@ const confirmRemove = () => {
             <!-- Collaborator Section with Border -->
             <div class="border border-gray-300 rounded-lg p-6 bg-gray-50 shadow-md">
                 <!-- Check if there are collaborators -->
-                <div v-if="boardDetail.collaborators && boardDetail.collaborators.length > 0">
+                <div v-if="collabDetail && collabDetail.length > 0">
                     <!-- Collaborator List -->
-                    <div v-for="collaborator in boardDetail.collaborators" :key="collaborator.id"
+                    <div v-for="collaborator in collabDetail"
                         class="itbkk-item flex items-center p-4 border border-gray-300 rounded-lg mb-4 bg-white shadow-sm">
                         <p class="itbkk-name flex-1 text-gray-800 font-medium">{{ collaborator.name }}</p>
                         <p class="itbkk-email flex-1 text-gray-600">{{ collaborator.email }}</p>
 
-                        <!-- Access Rights Dropdown -->
-                        <select class="itbkk-access-right bg-white border border-gray-300 rounded-md px-3 py-1 mr-4">
-                            <option value="read" :selected="collaborator.access === 'read'">READ</option>
-                            <option value="write" :selected="collaborator.access === 'write'">WRITE</option>
-                        </select>
+                        <!-- Access Rights -->
+                        <div class="itbkk-access-right bg-white border border-gray-300 rounded-md px-3 py-1 mx-4">
+                            <p>{{ collaborator.accessRight === 'READ' ? 'READ' : 'WRITE' }}</p>
+                        </div>
 
                         <!-- Remove Button -->
                         <button
