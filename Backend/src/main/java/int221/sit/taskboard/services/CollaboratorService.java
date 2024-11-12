@@ -2,11 +2,10 @@ package int221.sit.taskboard.services;
 
 import int221.sit.taskboard.DTO.collaborators.CollaboratorListResponseDTO;
 import int221.sit.taskboard.DTO.collaborators.CollaboratorResponseDTO;
+import int221.sit.taskboard.DTO.collaborators.PatchCollaboratorDTO;
 import int221.sit.taskboard.entities.itbkk_db.Boards;
 import int221.sit.taskboard.entities.itbkk_db.Collaborator;
 import int221.sit.taskboard.entities.itbkk_db.UserList;
-import int221.sit.taskboard.entities.itbkk_shared.Users;
-import int221.sit.taskboard.exceptions.BadRequestException;
 import int221.sit.taskboard.exceptions.ConflictException;
 import int221.sit.taskboard.exceptions.ItemNotFoundException;
 import int221.sit.taskboard.repositories.auth.UserRepository;
@@ -14,8 +13,6 @@ import int221.sit.taskboard.repositories.task.BoardRepository;
 import int221.sit.taskboard.repositories.task.CollaboratorRepository;
 import int221.sit.taskboard.repositories.task.UserListRepository;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
@@ -125,6 +122,35 @@ public class CollaboratorService {
                 .filter(collab -> collab.getUser().getUserListId().equals(userId))
                 .findFirst()
                 .orElse(null); // คืนค่า null ถ้าไม่พบ
+    }
+
+    public Collaborator updateCollaborator(PatchCollaboratorDTO patchCollaboratorDTO) {
+        Collaborator collaborator = collaboratorRepository.findCollaboratorByCollabIdAndBoardId(patchCollaboratorDTO.getId(), patchCollaboratorDTO.getBoardId());
+        if (collaborator == null) {
+            throw new ItemNotFoundException("Collaborator not found for the specified board.");
+        }
+
+        collaborator.setAccessRight(Collaborator.AccessRight.valueOf(patchCollaboratorDTO.getAccessRight().toUpperCase()));
+        return collaboratorRepository.save(collaborator);
+    }
+
+    public void removeCollaborator(String boardId, String collabId) {
+        Collaborator collaborator = collaboratorRepository.findCollaboratorByCollabIdAndBoardId(collabId, boardId);
+        if (collaborator == null) {
+            throw new ItemNotFoundException("Collaborator not found !");
+        }
+
+        collaboratorRepository.delete(collaborator);
+    }
+
+    public void leaveBoard(String boardId, String userId) {
+        Collaborator collaborator = collaboratorRepository.findCollaboratorByCollabIdAndBoardId(userId, boardId);
+        if (collaborator != null) {
+            collaboratorRepository.delete(collaborator);
+            return;
+        }
+
+        throw new ItemNotFoundException("Collaborator not found !!");
     }
 }
 

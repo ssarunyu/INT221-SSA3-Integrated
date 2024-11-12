@@ -30,20 +30,31 @@ public class AccessControlService {
         boolean isPublic = board.getBoardVisibility() == Boards.Visibility.PUBLIC;
         boolean hasValidToken = (token != null && !token.isEmpty());
 
-        // ตรวจสอบการเข้าถึงตามสถานะของบอร์ด
-        if (isPublic && !hasValidToken) {
-            return true; // อนุญาตเข้าถึงบอร์ด public โดยไม่มี token
+        if (isPublic && requiredAccess == Collaborator.AccessRight.READ && !hasValidToken) {
+            return true; // อนุญาตเข้าถึงบอร์ด public โดยไม่มี token สำหรับการอ่านเท่านั้น
         }
 
-        if (isPrivate  && !hasValidToken) {
+        if (isPrivate && !hasValidToken) {
             throw new AccessDeniedException("Access denied: private board requires authentication.");
         }
 
-        if (isOwner || (isPublic && requiredAccess == Collaborator.AccessRight.READ)) {
-            return true; // อนุญาตให้เจ้าของหรือบอร์ด public เข้าถึง
+        if (isOwner) {
+            return true;
         }
 
-        // ตรวจสอบสิทธิ์ของผู้ร่วมงาน
-        return accessRightService.hasCollaboratorAccess(userId, boardId, requiredAccess);
+        // ตรวจสอบสิทธิ์การเข้าถึงของผู้ใช้ที่ไม่ใช่เจ้าของ
+        if (requiredAccess == Collaborator.AccessRight.READ) {
+            // ตรวจสอบสิทธิ์การอ่านของผู้ใช้
+            if (isPublic || accessRightService.hasReadAccess(userId, boardId)) {
+                return true;
+            }
+        } else if (requiredAccess == Collaborator.AccessRight.WRITE) {
+            // ตรวจสอบสิทธิ์การเขียนของผู้ใช้
+            if (accessRightService.hasWriteAccess(userId, boardId)) {
+                return true;
+            }
+        }
+
+        throw new AccessDeniedException("You do not have permission to access this board.");
     }
 }

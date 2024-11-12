@@ -22,4 +22,8 @@ public interface CollaboratorRepository extends JpaRepository<Collaborator, Stri
 
     @Query("SELECT c FROM Collaborator c WHERE c.board.boardId = :boardId AND c.user.email = :email")
     Collaborator findByBoardIdAndUserEmail(@Param("boardId") String boardId, @Param("email") String email);
+
+    boolean existsByUser_UserListIdAndBoard_BoardId(String userListId, String boardId);
+
+    void deleteByUser_UserListIdAndBoard_BoardId(String userListId, String boardId);;
 }

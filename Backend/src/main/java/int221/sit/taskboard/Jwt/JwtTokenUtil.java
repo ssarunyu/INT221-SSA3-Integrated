@@ -9,6 +9,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
 import java.io.Serializable;
+import java.security.SignatureException;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -125,5 +126,4 @@ public class JwtTokenUtil implements Serializable {
         final String usernameFromToken = getUsernameFromToken(token);
         return (usernameFromToken != null && usernameFromToken.equals(userDetails.getUsername()) && !isTokenExpired(token));
     }
-
 }

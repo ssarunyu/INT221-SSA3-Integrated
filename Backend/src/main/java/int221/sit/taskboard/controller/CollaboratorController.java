@@ -1,10 +1,7 @@
 package int221.sit.taskboard.controller;
 
 import int221.sit.taskboard.DTO.boards.BoardDTO;
-import int221.sit.taskboard.DTO.collaborators.AddCollaboratorRequestDTO;
-import int221.sit.taskboard.DTO.collaborators.BoardWithCollaboratorsDTO;
-import int221.sit.taskboard.DTO.collaborators.CollaboratorListResponseDTO;
-import int221.sit.taskboard.DTO.collaborators.CollaboratorResponseDTO;
+import int221.sit.taskboard.DTO.collaborators.*;
 import int221.sit.taskboard.Jwt.JwtTokenUtil;
 import int221.sit.taskboard.entities.itbkk_db.Boards;
 import int221.sit.taskboard.entities.itbkk_db.Collaborator;
@@ -15,6 +12,7 @@ import int221.sit.taskboard.exceptions.ItemNotFoundException;
 import int221.sit.taskboard.repositories.task.BoardRepository;
 import int221.sit.taskboard.services.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,7 +20,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/v3/boards")
-@CrossOrigin(origins = { "http://localhost:5173", "https://intproj23.sit.kmutt.ac.th"} )
+@CrossOrigin(origins = {"http://localhost:5173", "https://intproj23.sit.kmutt.ac.th"})
 public class CollaboratorController {
     @Autowired
     private CollaboratorService collaboratorService;
@@ -48,7 +46,7 @@ public class CollaboratorController {
 
     @GetMapping("/{board_id}/collabs")
     public ResponseEntity<CollaboratorListResponseDTO> getCollaborators(@PathVariable("board_id") String boardId,
-                                                                              @RequestHeader(value = "Authorization", required = false) String token) {
+                                                                        @RequestHeader(value = "Authorization", required = false) String token) {
         BoardDTO board = boardService.getBoardById(boardId);
 
         // ตรวจสอบการเข้าถึงผ่าน AccessControlService
@@ -128,4 +126,79 @@ public class CollaboratorController {
 
         return ResponseEntity.status(201).body(responseDTO);
     }
+
+    @PatchMapping("/{board_id}/collabs/{collab_id}")
+    public ResponseEntity<CollaboratorResponseDTO> updateCollaboratorAccess(
+            @PathVariable(value = "board_id", required = false) String boardId,
+            @PathVariable(value = "collab_id", required = false) String collabId,
+            @RequestBody(required = false) PatchCollaboratorDTO patchCollaboratorDTO,
+            @RequestHeader(value = "Authorization", required = false) String token) {
+
+        String access_token = (token != null && !token.isEmpty()) ? token.substring(7) : null;
+        String userId = (access_token != null) ? jwtTokenUtil.getUserIdFromToken(access_token) : null;
+        BoardDTO board = boardService.getBoardById(boardId);
+
+        // ตรวจสอบสิทธิ์ในการแก้ไขสิทธิ์ของผู้ใช้
+        if (!accessRightService.canModifyAccessRights(userId, boardId)) {
+            throw new AccessDeniedException("Only the board owner can modify collaborator access rights.");
+        }
+
+        // ตรวจสอบ accessRight
+        Collaborator.AccessRight accessRightEnum = accessRightService.validateAccessRight(patchCollaboratorDTO.getAccessRight());
+
+        patchCollaboratorDTO.setId(collabId);
+        patchCollaboratorDTO.setBoardId(boardId);
+        Collaborator updatedCollaborator = collaboratorService.updateCollaborator(patchCollaboratorDTO);
+
+        String collaboratorUserId = updatedCollaborator.getUser().getUserListId();
+
+        CollaboratorResponseDTO responseDTO = new CollaboratorResponseDTO(
+                collaboratorUserId,
+                updatedCollaborator.getUser().getName(),
+                updatedCollaborator.getUser().getEmail(),
+                updatedCollaborator.getAccessRight(),
+                updatedCollaborator.getAddedOn()
+        );
+
+        return ResponseEntity.ok(responseDTO);
+    }
+
+    @DeleteMapping("/{board_id}/collabs/{collab_id}")
+    public ResponseEntity<Object> removeCollaborator(
+            @PathVariable(value = "board_id") String boardId,
+            @PathVariable(value = "collab_id") String collabId,
+            @RequestHeader(value = "Authorization", required = false) String token) {
+
+        // ตรวจสอบว่าบอร์ดมีอยู่หรือไม่
+        BoardDTO board = boardService.getBoardById(boardId);
+        if (board == null) {
+            throw new ItemNotFoundException("Board not found.");
+        }
+
+        // ตรวจสอบ token และดึง userId
+        String access_token = (token != null && !token.isEmpty()) ? token.substring(7) : null;
+        String userId = (access_token != null) ? jwtTokenUtil.getUserIdFromToken(access_token) : null;
+        if (userId == null) {
+            throw new AccessDeniedException("Authorization token is missing or invalid.");
+        }
+
+        if (accessRightService.canModifyAccessRights(userId, boardId)) {
+            CollaboratorResponseDTO collaborator = collaboratorService.getCollaboratorByCollabId(boardId, collabId);
+            if (collaborator == null) {
+                throw new ItemNotFoundException("Collaborator not found.");
+            }
+            collaboratorService.removeCollaborator(boardId, collabId);
+            return ResponseEntity.ok("Collaborator removed.");
+        } else if (accessRightService.isCollaborator(userId, boardId)) {
+            if (collabId.equals(userId)) {
+                collaboratorService.leaveBoard(boardId, userId);
+                return ResponseEntity.ok("You have left the board.");
+            } else {
+                throw new AccessDeniedException("You do not have permission to remove collaborator.");
+            }
+        } else {
+            throw new AccessDeniedException("You do not have permission to remove collaborator.");
+        }
+    }
+
 }

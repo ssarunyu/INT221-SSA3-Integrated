@@ -71,14 +71,15 @@ public class BoardService {
         newBoard.setCreatedOn(ZonedDateTime.now());
         newBoard.setUpdatedOn(ZonedDateTime.now());
 
-        if (bfc.getVisibility() != null &&
-                ("private".equalsIgnoreCase(bfc.getVisibility()) || "public".equalsIgnoreCase(bfc.getVisibility()))) {
-            newBoard.setBoardVisibility(Boards.Visibility.valueOf(bfc.getVisibility().toUpperCase()));
-        } else if (bfc.getVisibility() == null || bfc.getVisibility().isEmpty() || bfc.getVisibility().isBlank()) {
-            // ตั้งค่าเริ่มต้นให้ visibility เป็น private
+        if (bfc.getVisibility() == null || bfc.getVisibility().isBlank()) {
             newBoard.setBoardVisibility(Boards.Visibility.PRIVATE);
         } else {
-            throw new IllegalArgumentException("Invalid visibility value, must be 'private' or 'public'");
+            try {
+                Boards.Visibility visibility = Boards.Visibility.valueOf(bfc.getVisibility().toUpperCase());
+                newBoard.setBoardVisibility(visibility);
+            } catch (IllegalArgumentException ex) {
+                throw new IllegalArgumentException("Invalid visibility value, must be 'private' or 'public'", ex);
+            }
         }
 
         boardRepository.save(newBoard);
@@ -181,40 +182,38 @@ public class BoardService {
     }
 
     public BoardDTO getBoardById(String boardId) {
-        // ดึงข้อมูลบอร์ดจาก boardId โดยไม่ต้องกรอง userId
-        Optional<Boards> optionalBoard = boardRepository.findById(boardId);
+        Boards board = boardRepository.findById(boardId)
+                .orElseThrow(() -> new ItemNotFoundException("Board not found !!!"));
 
-        if (!optionalBoard.isPresent()) {
-            throw new ItemNotFoundException("Board not found !!!");
-        }
-
-        Boards board = optionalBoard.get();
-
-        // แปลงข้อมูลจาก Boards ไปเป็น BoardDTO
         BoardDTO boardDTO = new BoardDTO();
-        boardDTO.setId(board.getBoardId()); // map boardId
-        boardDTO.setBoardName(board.getBoardName()); // map boardName
-        boardDTO.setVisibility(board.getBoardVisibility().toString()); // map visibility
+        boardDTO.setId(board.getBoardId());
+        boardDTO.setBoardName(board.getBoardName());
+        boardDTO.setVisibility(board.getBoardVisibility().toString());
 
-        // ดึงข้อมูล SharedBoard เพื่อนำข้อมูล owner มา
-        SharedBoard sharedBoard = sharedBoardRepository.findByBoard(board);
-        if (sharedBoard != null && sharedBoard.getOwner() != null) {
-            UserList owner = sharedBoard.getOwner();
-            UserListResponse ownerResponse = new UserListResponse();
-            ownerResponse.setUserId(owner.getUserListId()); // ตั้งค่า userId
-            ownerResponse.setUsername(owner.getUsername());
-            ownerResponse.setName(owner.getName());
-            ownerResponse.setEmail(owner.getEmail());
+        Optional<SharedBoard> sharedBoardOptional = Optional.ofNullable(sharedBoardRepository.findByBoard(board));
 
-            // ตั้งค่า owner ให้กับ BoardDTO
-            boardDTO.setOwner(ownerResponse);
-        } else {
-            // ถ้าไม่มี owner
-            throw new BadRequestException("Invalid board");
+        sharedBoardOptional.ifPresent(sharedBoard -> {
+            if (sharedBoard.getOwner() != null) {
+                UserList owner = sharedBoard.getOwner();
+                UserListResponse ownerResponse = new UserListResponse();
+                ownerResponse.setUserId(owner.getUserListId()); // ตั้งค่า userId
+                ownerResponse.setUsername(owner.getUsername());
+                ownerResponse.setName(owner.getName());
+                ownerResponse.setEmail(owner.getEmail());
+
+                boardDTO.setOwner(ownerResponse);
+            } else {
+                throw new BadRequestException("Invalid board: No owner found.");
+            }
+        });
+
+        if (sharedBoardOptional.isEmpty()) {
+            throw new BadRequestException("Invalid board: Shared board data is missing.");
         }
 
         return boardDTO;
     }
+
 
     @Transactional("taskBoardTransactionManager")
     public Boards updateBoard(BoardDTO boardDTO) {
@@ -234,5 +233,4 @@ public class BoardService {
         return boardRepository.findById(boardId)
                 .orElseThrow(() -> new ItemNotFoundException("Board not found with id: " + boardId));
     }
-
 }
