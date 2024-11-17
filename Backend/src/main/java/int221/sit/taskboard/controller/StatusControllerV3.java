@@ -71,7 +71,7 @@ public class StatusControllerV3 {
         }
 
         // ตรวจสอบการเข้าถึงโดยใช้ AccessControlService
-        if (!accessControlService.hasAccess(userId, boardId, token, Collaborator.AccessRight.WRITE)) {
+        if (!accessControlService.hasAccess(userId, boardId, token, Collaborator.AccessRight.READ)) {
             throw new AccessDeniedException("Access denied! You are not authorized to add status on this board.");
         }
 

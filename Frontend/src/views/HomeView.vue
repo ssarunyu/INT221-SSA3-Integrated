@@ -257,6 +257,13 @@
     localStorage.removeItem("payload")
     router.push("/login")
   }
+
+  const canEditBoard = computed(() => {
+    return (
+      boardDetail.value === userAuthItem.id ||
+      boardDetail.value.accessRight === "WRITE"
+    )
+  })
 </script>
 
 <template>
@@ -322,8 +329,10 @@
       <!-- Status Page button and Toggle visibility button on the same line -->
       <div class="flex items-center justify-end px-20">
         <!-- Collab manage -->
-        <button class="itbkk-manage-collaborator"
-        @click="router.push({ name: 'Collab' })">
+        <button
+          class="itbkk-manage-collaborator px-5 py-3 rounded-b-lg cursor-pointer itbkk-manage-status duration-300 bg-[#63BAC4] hover:bg-[#5cadb6] text-white transition-transform hover:scale-95"
+          @click="router.push({ name: 'Collab' })"
+        >
           <p>Manage Collaborator</p>
         </button>
         <!-- Status Setting Button -->
@@ -335,11 +344,14 @@
         </div>
 
         <!-- Toggle visibility button -->
-        <div v-if="boardDetail" class="relative flex items-center space-x-2 bg-[#63BAC4] px-5 py-3 rounded-b-lg duration-300 transition-transform hover:scale-95 text-white">
+        <div
+          v-if="boardDetail"
+          class="relative flex items-center space-x-2 bg-[#63BAC4] px-5 py-3 rounded-b-lg duration-300 transition-transform hover:scale-95 text-white"
+        >
           <button
             class="w-12 h-6 transition duration-200 bg-gray-300 rounded-full cursor-pointer itbkk-board-visibility disabled disabled:cursor-not-allowed"
             :class="{ 'bg-green-500': !isPrivate }"
-            :disabled="!isOwner"
+            :disabled="!canEditBoard"
             @click="changeVisi"
           >
             <div
@@ -373,94 +385,105 @@
         <button
           @click="router.push({ name: 'AddTask' })"
           class="w-1/2 p-2 duration-300 rounded-lg cursor-pointer itbkk-button-add disabled disabled:cursor-not-allowed bg-[#FFE4EB] text-[#17415e] hover:bg-[#3b7fb3] hover:text-white shadow-inner"
-          :disabled="!isOwner"
+          :disabled="!canEditBoard"
         >
           + Add New Task
         </button>
         <Toast :toastObject="toastHandle" @close="toastHandle.status = false" />
-        <!-- Each element -->
         <div
-          v-for="item in allTasks"
-          :key="item.id"
-          class="relative flex items-center justify-between w-[90%] max-w-[1400px] p-3 rounded-md shadow-md itbkk-item bg-[#FFE4EB]"
+          v-if="allTasks && allTasks.length > 0"
+          class="flex flex-col items-center w-full space-y-5"
         >
+          <!-- Each element -->
           <div
-            class="absolute left-0 w-1 h-10"
-            :class="`bg-[${item.status.statusColor}]`"
-          ></div>
-          <div class="flex items-center space-x-3">
-            <div>
-              <div class="dropdown itbkk-button-action">
+            v-for="item in allTasks"
+            :key="item.id"
+            class="relative flex items-center justify-between w-[90%] max-w-[1400px] p-3 rounded-md shadow-md itbkk-item bg-[#FFE4EB]"
+          >
+            <div
+              class="absolute left-0 w-1 h-10"
+              :class="`bg-[${item.status.statusColor}]`"
+            ></div>
+            <div class="flex items-center space-x-3">
+              <div>
+                <div class="dropdown itbkk-button-action">
+                  <p
+                    tabindex="0"
+                    role="button"
+                    class="m-1 text-2xl font-bold border-none shadow-md btn"
+                  >
+                    :
+                  </p>
+                  <ul
+                    tabindex="0"
+                    class="dropdown-content z-[1] menu p-2 shadow bg-[#ffe9ee] rounded-box w-40"
+                  >
+                    <!-- NOTE: Edit must send params -->
+                    <li>
+                      <button
+                        class="px-2 py-1 text-sm text-white bg-blue-400 rounded-md shadow-xs itbkk-button-edit disabled disabled:cursor-not-allowed hover:bg-blue-700"
+                        @click="
+                          router.push({
+                            name: 'EditTask',
+                            params: { taskId: item.id },
+                          })
+                        "
+                        :disabled="!canEditBoard"
+                      >
+                        Edit
+                      </button>
+                    </li>
+                    <li>
+                      <button
+                        class="px-2 py-1 mt-2 text-sm text-white bg-red-400 rounded-md shadow-xs itbkk-button-delete disabled disabled:cursor-not-allowed hover:bg-red-700"
+                        @click="openDeletePopup(item.id)"
+                        :disabled="!canEditBoard"
+                      >
+                        Delete
+                      </button>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+              <p class="text-xl font-bold">
+                {{ item.id }}
+              </p>
+              <div class="w-full">
                 <p
-                  tabindex="0"
-                  role="button"
-                  class="m-1 text-2xl font-bold border-none shadow-md btn"
+                  @click="
+                    router.push({
+                      name: 'TaskDetail',
+                      params: { detailId: item.id },
+                    })
+                  "
+                  class="text-xl font-bold break-all duration-200 cursor-pointer itbkk-title hover:text-gray-700"
                 >
-                  :
+                  {{ item.title }}
                 </p>
-                <ul
-                  tabindex="0"
-                  class="dropdown-content z-[1] menu p-2 shadow bg-[#ffe9ee] rounded-box w-40"
+                <p
+                  class="text-sm text-gray-500 itbkk-assignees"
+                  :class="item.assignees === null ? 'italic text-gray-500' : ''"
                 >
-                  <!-- NOTE: Edit must send params -->
-                  <li>
-                    <button
-                      class="px-2 py-1 text-sm text-white bg-blue-400 rounded-md shadow-xs itbkk-button-edit disabled disabled:cursor-not-allowed hover:bg-blue-700"
-                      @click="
-                        router.push({
-                          name: 'EditTask',
-                          params: { taskId: item.id },
-                        })
-                      "
-                      :disabled="!isOwner"
-                    >
-                      Edit
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      class="px-2 py-1 mt-2 text-sm text-white bg-red-400 rounded-md shadow-xs itbkk-button-delete disabled disabled:cursor-not-allowed hover:bg-red-700"
-                      @click="openDeletePopup(item.id)"
-                      :disabled="!isOwner"
-                    >
-                      Delete
-                    </button>
-                  </li>
-                </ul>
+                  Assignees :
+                  {{ item.assignees === null ? "Unassigned" : item.assignees }}
+                </p>
               </div>
             </div>
-            <p class="text-xl font-bold">
-              {{ item.id }}
-            </p>
-            <div class="w-full">
+            <div>
               <p
-                @click="
-                  router.push({
-                    name: 'TaskDetail',
-                    params: { detailId: item.id },
-                  })
-                "
-                class="text-xl font-bold break-all duration-200 cursor-pointer itbkk-title hover:text-gray-700"
+                class="px-4 py-2 rounded shadow-md itbkk-status"
+                :style="{ backgroundColor: item.status.statusColor }"
               >
-                {{ item.title }}
-              </p>
-              <p
-                class="text-sm text-gray-500 itbkk-assignees"
-                :class="item.assignees === null ? 'italic text-gray-500' : ''"
-              >
-                Assignees :
-                {{ item.assignees === null ? "Unassigned" : item.assignees }}
+                {{ item.status.name }}
               </p>
             </div>
           </div>
-          <div>
-            <p
-              class="px-4 py-2 rounded shadow-md itbkk-status"
-              :style="{ backgroundColor: item.status.statusColor }"
-            >
-              {{ item.status.name }}
-            </p>
-          </div>
+        </div>
+        <div
+          v-else
+          class="w-3/4 px-20 py-6 text-center text-gray-500 border-gray-500 rounded-lg bg-gray-300/30"
+        >
+          No Task
         </div>
       </div>
     </div>

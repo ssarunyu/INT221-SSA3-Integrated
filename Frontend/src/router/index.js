@@ -12,7 +12,7 @@ import LoginView from '@/views/LoginView.vue';
 import BoardView from '@/views/BoardView.vue';
 import AddBoardPopup from '@/components/AddBoardPopup.vue';
 import { useAuthStore } from '@/stores/authStore';
-
+import { hasPermission } from "@/utils/permission";
 // Lib
 import { selectToken } from '@/lib/selectToken';
 import CollabView from '@/components/CollabView.vue';
@@ -33,7 +33,8 @@ const router = createRouter({
     {
       path: '/board/:boardId/collab',
       name: 'Collab',
-      component: CollabView
+      component: CollabView,
+      beforeEnter: checkBoardAccess,
     },
     {
       path: '/board/add',
@@ -81,145 +82,40 @@ const router = createRouter({
 });
 
 // Utility function to check board access
-// async function checkBoardAccess(to, from, next) {
-//   try {
-//     const token = JSON.parse(localStorage.getItem('token'));
-//     const responseBoardDetail = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${to.params.boardId}`)
-//     const userPayload = JSON.parse(localStorage.getItem('payload'));
-
-//     // Function select to use access token or refresh token 
-//     selectToken()
-
-//     // console.log('payload', userPayload)
-//     // console.log('from fetch', responseBoardDetail)
-
-//     const allowRoute = ['Home', 'StatusView', 'TaskDetail']
-
-//     // Auth user owner that board permission
-//     // If mean auth and owner
-//     // Else mean auth but not the owner
-//     if(token && userPayload) {
-//       if(responseBoardDetail.owner.userId === userPayload.oid) {
-//         to.meta.isOwner = true
-//         return next()
-//       } else {
-//         if(allowRoute.includes(to.name)) {
-//           to.meta.isOwner = false
-//           return next()
-//         } else {
-//             window.alert('Access denied, you do not have permission to view this page.')
-//             router.push({ name: 'Login' })
-//             return;
-//         }
-//       }
-      
-//     }
-
-//     // Un-auth user control
-//     if(!userPayload || !token) {
-//       if(responseBoardDetail.visibility === 'PUBLIC') {
-//         to.meta.isOwner = false
-//         // Check path first
-//         if(allowRoute.includes(to.name)) {
-//           return next()
-//         } 
-//         else {
-//           window.alert('Access denied, you do not have permission to view this page.')
-//           router.push({ name: 'Login' })
-//           return;
-//         }
-//       }
-//     }
-
-//     return next()
-    
-//   } catch (error) {
-//     console.error('Error fetching board details:', error);
-//     // Control yellow error
-//     return next()
-//   }
-// }
-
-// Navigation Guard
-// router.beforeEach((to, from, next) => {
-//   const token = JSON.parse(localStorage.getItem('token'));
-//   const payload = JSON.parse(localStorage.getItem('payload'));
-
-//   // Check if user is logged in
-//   if (token && payload) {
-//     // Check if token has expired
-//     if (isTokenExpired(payload)) {
-//       console.log('use refresh')
-//       // Set refresh to access when token expired
-//       localStorage.setItem('token', JSON.stringify(
-//         {
-//           access_token: token.refresh_token
-//         }
-//       ))
-//       // localStorage.removeItem('token');
-//       // localStorage.removeItem('payload');
-//       // next({ name: 'Login' }); // If token expired, go to login
-//       // return;
-//     }
-//   }
-
-//   // Allow public routes and existing logic for authentication checks
-//   if (to.name === 'Login' || to.name === 'Notfound') {
-//     next(); // Allow access
-//   } else {
-//     // If it's a board-related route, additional checks are already handled in beforeEnter
-//     next();
-//   }
-// });
-
-// Utility function to check board access
 async function checkBoardAccess(to, from, next) {
   try {
     const token = JSON.parse(localStorage.getItem('token'));
     const userPayload = JSON.parse(localStorage.getItem('payload'));
     const boardId = to.params.boardId;
 
-    const responseBoardDetail = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${boardId}`);
-    // const responseBoardCollab = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${boardId}/collabs`)
+    // ดึงข้อมูลของบอร์ดที่มีข้อมูลของเจ้าของ (Owner) และ Visibility
+    const responseBoardDetail = await apiRequest(`${import.meta.env.VITE_BASE_URL}/v3/boards/${boardId}`);
+    const dataBoardDetail = await responseBoardDetail.json();
 
+    // เส้นทางที่อนุญาตให้ผู้ใช้ทั่วไปสามารถเข้าถึง
+    const allowRoutes = ['Home', 'StatusView', 'TaskDetail'];
 
-    const allowRoute = ['Home', 'StatusView', 'TaskDetail'];
-
-    // Authenticated user with token
-    if (token && userPayload) {
-
-      if (responseBoardDetail.owner.userId === userPayload.oid) {
-        to.meta.isOwner = true;
-        return next(); // Owner can access all routes
-      } else {
-        if (allowRoute.includes(to.name)) {
-          to.meta.isOwner = false;
-          return next(); // Non-owner access to allowed routes
-        } else {
-          alert('Access denied, you do not have permission to view this page.');
-          return next({ name: 'Login' }); // Redirect to login if not allowed
-        }
-      }
-    }
-
-    // Unauthenticated user control
-    if (!userPayload || !token) {
-      if (responseBoardDetail.visibility === 'PUBLIC') {
+    if (!token || !userPayload) {
+      // Unauthenticated user: ตรวจสอบ visibility
+      if (dataBoardDetail.visibility === 'PUBLIC' && allowRoutes.includes(to.name)) {
         to.meta.isOwner = false;
-        if (allowRoute.includes(to.name)) {
-          return next(); // Allow public access to certain routes
-        } else {
-          alert('Access denied, you do not have permission to view this page.');
-          return next({ name: 'Login' }); // Redirect to login if not allowed
-        }
+        to.meta.collaboratorAccess = 'WRITE';
+        return next();
       }
     }
 
-    return next(); // Proceed if no conditions are met
+    // ตรวจสอบว่า userPayload เป็น owner หรือ collaborator
+    const permission = await hasPermission(userPayload, dataBoardDetail, allowRoutes, to.name);
+
+    if (permission.allowed) {
+      to.meta.isOwner = permission.isOwner;
+      return next();
+    } else {
+      alert('Access denied, you do not have permission to view this page.');
+    }
   } catch (error) {
     console.error('Error fetching board details:', error);
-    alert('An error occurred while checking board access.');
-    return next(); // Proceed to next route despite error
+    return next();
   }
 }
 
@@ -229,50 +125,61 @@ router.beforeEach(async (to, from, next) => {
   const token = JSON.parse(localStorage.getItem('token'));
   const payload = JSON.parse(localStorage.getItem('payload'));
 
-  // ถ้าไม่มี tokens ให้เปลี่ยนเส้นทางไปที่ล็อกอิน
   if (!token || !payload) {
-    return to.name !== 'Login' ? next('/login') : next(); // อนุญาตให้เข้าสู่หน้าล็อกอิน
-  } 
+    // ไม่มี token หรือ payload -> ส่งไปหน้าล็อกอิน
+    return to.name !== 'Login' ? next('/login') : next();
+  }
 
-  // ตรวจสอบว่า access token หมดอายุหรือไม่
+  // ตรวจสอบสถานะ token หมดอายุ
   if (isTokenExpired(payload)) {
-    console.log('Access token expired. Attempting to refresh...');
+    console.log('Access token expired.');
+    // รอจนกว่าผู้ใช้จะทำการ action ก่อนจึงจะขอ access token ใหม่
+  }
 
-    try {
-      const response = await fetch(`${import.meta.env.VITE_BASE_URL}/token`, {
+  next();
+});
+
+// ตัวช่วยสำหรับการจัดการ request
+export const apiRequest = async (url, options = {}) => {
+  const authStore = useAuthStore();
+  const token = JSON.parse(localStorage.getItem('token'));
+  const headers = options.headers || {};
+  headers['Authorization'] = `Bearer ${token.access_token}`;
+
+  try {
+    const response = await fetch(url, { ...options, headers });
+    if (response.status === 401) {
+      console.log('Access token is invalid, attempting to refresh...');
+      // ใช้ refresh token เพื่อขอ access token ใหม่
+      const refreshResponse = await fetch(`${import.meta.env.VITE_BASE_URL}/token`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token.refresh_token}`
+          'Authorization': `Bearer ${token.refresh_token}`,
         },
       });
 
-      if (response.ok) {
-        const newTokens = await response.json();
+      if (refreshResponse.ok) {
+        const newTokens = await refreshResponse.json();
         authStore.setTokens(newTokens.access_token, newTokens.refresh_token, newTokens);
-        return next(); // ดำเนินการต่อไปยังเส้นทางที่ร้องขอ
-      } else if (response.status === 401) {
-        // Refresh token ไม่ถูกต้อง เปลี่ยนเส้นทางไปที่ล็อกอิน
-        authStore.clearTokens();
-        return next('/login');
+        // ลองทำ request เดิมอีกครั้ง
+        headers['Authorization'] = `Bearer ${newTokens.access_token}`;
+        return await fetch(url, { ...options, headers });
       } else {
-        console.error('Failed to refresh token:', response.statusText);
-        window.alert('There was a problem refreshing your token. Please try again later.');
-        return next(false); // ยกเลิกการนำทาง
+        console.error('Failed to refresh token, redirecting to login...');
+        authStore.clearTokens();
+        router.push('/login');
+        throw new Error('Session expired. Please log in again.');
       }
-    } catch (error) {
-      console.error('Error during token refresh:', error);
-      window.alert('An error occurred while trying to refresh your token. Please log in again.');
-      return next('/login'); // เปลี่ยนเส้นทางไปที่ล็อกอินเมื่อเกิดข้อผิดพลาด
     }
-  } 
+    return response;
+  } catch (error) {
+    console.error('Request error:', error);
+    throw error;
+  }
+};
 
-  // หาก token ถูกต้อง ให้ดำเนินการต่อไป
-  return next();
-});
-
-
-// Check token expired
+// Utility function to check token expiration
 function isTokenExpired(payload) {
   const currentTime = Math.floor(Date.now() / 1000);
   return payload.exp < currentTime;

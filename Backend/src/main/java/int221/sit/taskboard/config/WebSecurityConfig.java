@@ -43,7 +43,8 @@ public class WebSecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/v3/**").permitAll()
                         .requestMatchers("/v2/**").authenticated()
                         .requestMatchers("/v3/**").authenticated())
-                        .httpBasic(withDefaults());
+                        .httpBasic(withDefaults())
+                        .cors(withDefaults());
         httpSecurity.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
         return httpSecurity.build();
     }

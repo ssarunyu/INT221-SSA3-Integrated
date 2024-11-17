@@ -1,73 +1,141 @@
 <script setup>
-import { ref } from 'vue'
-import { useRoute } from 'vue-router'
-const emit = defineEmits(['open', 'add'])
+  import { ref } from "vue"
+  import { useRoute } from "vue-router"
+  import { postCollab, getData } from "@/lib/fetchMethod.js"
 
-const route = useRoute()
-
-const closeModal = () => {
-    emit('open')
-}
-
-const addHandle = () => {
-    emit('add')
-}
-
-const newCollabEmail = ref('')
-const newAccessRight = ref('')
-const confirmAdd = async () => {
-    const token = JSON.parse(localStorage.getItem('token'))
-    try {
-        const res = await fetch(`${import.meta.env.VITE_BASE_URL}/v3/boards/${route.params.boardId}/collabs`, {
-        method: 'POST',
-        headers: {
-            'Authorization': `Bearer ${token.access_token}`,
-            "Content-Type": "application/json"
-        },
-            body: JSON.stringify({ email: newCollabEmail.value, accessRight: newAccessRight.value })
-        })
-        if(res.status === 401) {
-
-        }
-        if(res.status === 403) {
-            alert('You do not have permission to add board collaborator.')
-        }
-        if(res.status === 404) {
-            alert('The user does not exists.')
-        }
-        if(res.status === 409) {
-            alert('The user is already the collaborator of this board')
-        }
-    } catch (error) {
-        console.log(error)
-        alert('There is a problem please try again later')
+  const errorMessage = ref("")
+  const errorTimeout = ref(null)
+  const showError = message => {
+    errorMessage.value = message
+    if (errorTimeout.value) {
+      clearTimeout(errorTimeout.value)
     }
+    errorTimeout.value = setTimeout(() => {
+      errorMessage.value = ""
+    }, 5000)
+  }
+  const closeErrorBox = () => {
+    errorMessage.value = ""
+  }
 
+  const emit = defineEmits(["open", "addCollaborator"])
+  const route = useRoute()
+  const newCollabEmail = ref("")
+  const newAccessRight = ref("READ")
+  const collabDetail = ref([])
+
+  const closeModal = () => {
+    emit("open")
+  }
+
+  const addNewCollaborator = async () => {
+    const responseCollab = await getData(
+      `${import.meta.env.VITE_BASE_URL}/v3/boards/${
+        route.params.boardId
+      }/collabs`
+    )
+    collabDetail.value = [...responseCollab.collaborators]
+    emit("addCollaborator")
+  }
+
+  const confirmAdd = async () => {
+    const url = `${import.meta.env.VITE_BASE_URL}/v3/boards/${
+      route.params.boardId
+    }/collabs`
+    const res = await postCollab(
+      url,
+      newCollabEmail.value,
+      newAccessRight.value
+    )
+    if (res.status === 200 || res.status === 201) {
+      addNewCollaborator()
+      emit("addCollaborator")
+      closeModal()
+    } else if (res.status === 400) {
+        showError("Email address cannot be empty!")
+    } else {
+        console.log(res)
+        showError("There is a problem. Please try again later.")
+    }
 }
 </script>
 
 <template>
-    <div class="itbkk-modal-alert fixed inset-0 flex items-center justify-center bg-black bg-opacity-50">
-        <div class="bg-white rounded-lg w-96 p-6 relative">
-            <!-- Close button -->
-            <button @click="closeModal" class="absolute top-2 right-2 text-gray-400 hover:text-gray-600">
-            &times;
-            </button>
-            <h2 class="text-xl font-bold mb-4">Add Collaborator</h2>
-            <!-- Input field -->
-            <div>
-                <p>Collaborator Email</p>
-                <input v-model="newCollabEmail" type="email" placeholder="Type here" class="itbkk-collaborator-email input input-bordered w-full max-w-xs" />
-            </div>
-            <select v-model="newAccessRight" class="itbkk-access-right" name="" id="">
-                <option value="READ">READ</option>
-                <option value="WRITE">WRITE</option>
-            </select>
-            <!-- Button Section -->
-            <div>
-                <button @click="confirmAdd" class="itbkk-button-confirm">Add</button>
-                <button class="itbkk-button-cancel">Cancel</button>
-            </div>
-        </div>
+  <div
+    class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 itbkk-modal-alert"
+  >
+    <div class="relative p-6 bg-white rounded-lg w-96">
+      <!-- Close button -->
+      <button
+        @click="closeModal"
+        class="absolute text-xl font-bold text-gray-400 top-1 right-1.5 pr-1.5 hover:text-gray-600 transition-transform hover:scale-105"
+      >
+        &times;
+      </button>
+      <h2 class="mb-4 text-xl font-bold">Add Collaborator</h2>
+
+      <!-- Input field for email -->
+      <div class="mb-4">
+        <label
+          for="collaborator-email"
+          class="block mb-1 font-medium text-gray-700"
+          >Collaborator Email</label
+        >
+        <input
+          v-model="newCollabEmail"
+          type="email"
+          id="collaborator-email"
+          placeholder="Please enter email address."
+          class="w-full max-w-xs px-4 py-2 text-gray-700 border border-gray-300 rounded-lg shadow-sm itbkk-collaborator-email bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+        />
+      </div>
+
+      <!-- Error Message Box -->
+      <div
+        v-if="errorMessage"
+        class="relative p-2.5 my-3 text-red-800 bg-red-100 border border-red-300 rounded-lg"
+      >
+        {{ errorMessage }}
+        <button
+          @click="closeErrorBox"
+          class="absolute p-0 transform -translate-y-1/2 border-none cursor-pointer top-1/2 right-2 bg-none"
+        >
+          <img src="@/assets/close.svg" alt="close" class="w-4 h-4" />
+        </button>
+      </div>
+
+      <!-- Access right section -->
+      <div class="flex items-center mb-4">
+        <label
+          for="access-right"
+          class="block mb-0 mr-4 font-medium text-gray-700"
+          >Access Right</label
+        >
+        <select
+          v-model="newAccessRight"
+          id="access-right"
+          class="max-w-xs px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-lg shadow-sm w-30 itbkk-access-right focus:ring-2 focus:ring-blue-500 focus:outline-none"
+        >
+          <option value="READ">READ</option>
+          <option value="WRITE">WRITE</option>
+        </select>
+      </div>
+
+      <!-- Button Section -->
+      <div class="flex justify-between mt-4">
+        <button
+          @click="confirmAdd"
+          class="px-4 py-2 font-semibold text-white transition-all bg-blue-500 rounded itbkk-button-confirm hover:bg-blue-600"
+        >
+          Add
+        </button>
+        <button
+          @click="closeModal"
+          class="px-4 py-2 font-semibold text-gray-800 transition-all bg-gray-300 rounded itbkk-button-cancel hover:bg-gray-400"
+        >
+          Cancel
+        </button>
+      </div>
     </div>
+  </div>
 </template>

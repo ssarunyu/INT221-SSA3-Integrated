@@ -92,9 +92,13 @@ public class CollaboratorController {
 
         BoardDTO board = boardService.getBoardById(boardId);
 
+        if (!board.getOwner().getUserId().equals(userId)) {
+            throw new AccessDeniedException("Only the board owner can add collaborators.");
+        }
+
         String collaboratorEmail = collaboratorRequest.getEmail();
         if (collaboratorEmail == null || collaboratorEmail.isEmpty()) {
-            throw new AccessDeniedException("Email cannot be empty.");
+            throw new BadRequestException("Email cannot be empty.");
         }
 
         String accessRight = collaboratorRequest.getAccessRight();
