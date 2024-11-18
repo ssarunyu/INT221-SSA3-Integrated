@@ -3,6 +3,7 @@
   import { useRoute } from "vue-router"
   import router from "@/router"
   import { ref, onMounted, computed } from "vue"
+  import UserInfoPopup from "@/components/UserInfoPopup.vue"
 
   // Components
   import DeleteStatusPopup from "@/components/DeleteStatusPopup.vue"
@@ -47,24 +48,24 @@
   // User permission
   const isOwner = ref(route.meta.isOwner)
   const userAccessRight = ref("")
-  
+
   const fetchBoardDetail = async () => {
-  const response = await getData(
-    `${import.meta.env.VITE_BASE_URL}/v3/boards/${route.params.boardId}`
-  )
+    const response = await getData(
+      `${import.meta.env.VITE_BASE_URL}/v3/boards/${route.params.boardId}`
+    )
 
-  if (response) {
-    boardDetail.value = response
-    userAccessRight.value = response.accessRight || ""
-    isOwner.value = response.isOwner
-  } else {
-    console.error("Failed to fetch board details")
+    if (response) {
+      boardDetail.value = response
+      userAccessRight.value = response.accessRight || ""
+      isOwner.value = response.isOwner
+    } else {
+      console.error("Failed to fetch board details")
+    }
   }
-}
 
-const canEditStatus = computed(() => {
-  return isOwner.value || userAccessRight.value === "WRITE"
-})
+  const canEditStatus = computed(() => {
+    return isOwner.value || userAccessRight.value === "WRITE"
+  })
   // Delete
   const statuses = ref(statusInBoard.value)
   const normalDeleteStatusShow = ref(false)
@@ -103,12 +104,32 @@ const canEditStatus = computed(() => {
   onMounted(async () => {
     await fetchStatuses()
     await fetchBoardDetail()
-    userAccessRight.value = boardDetail.value?.accessRight || "" 
+    userAccessRight.value = boardDetail.value?.accessRight || ""
   })
-  
+
+  const showUserInfoPopup = ref(false)
+
+  const openUserInfoPopup = () => {
+    showUserInfoPopup.value = true
+  }
+
+  const closeUserInfoPopup = () => {
+    showUserInfoPopup.value = false
+  }
+
+  const handleLogout = () => {
+    localStorage.removeItem("payload")
+    router.push("/login")
+  }
 </script>
 <template>
   <router-view></router-view>
+  <!-- User Info Popup -->
+  <UserInfoPopup
+    v-if="showUserInfoPopup"
+    @close="closeUserInfoPopup"
+    @logout="handleLogout"
+  />
   <DeleteStatusPopup
     v-if="normalDeleteStatusShow"
     :deleteItem="deleteTarget"
