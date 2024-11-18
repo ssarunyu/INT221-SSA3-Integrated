@@ -3,6 +3,7 @@
   import { useRoute, useRouter } from "vue-router"
   import { getData, deleteData, updateAccessRight } from "@/lib/fetchMethod.js"
   import AddCollab from "@/components/AddCollab.vue"
+  import ChangePermission from "@/components/ChangePermission.vue"
 
   const route = useRoute()
   const router = useRouter()
@@ -51,6 +52,7 @@
   }
   const alertMessage = ref("") // ข้อความแจ้งเตือน
   const showAlert = ref(false)
+
   // ใช้ updateAccessRight ที่คุณมีอยู่แล้ว
   const changeCollaboratorRights = async (collaboratorOid, newAccessRight) => {
     const url = `${import.meta.env.VITE_BASE_URL}/v3/boards/${
@@ -111,6 +113,10 @@
     } else {
       console.error("Failed to leave board")
     }
+  }
+  const showChangeAccess = ref(false)
+  const closeChangeAccess = (a) => {
+    showChangeAccess.value = false
   }
 </script>
 
@@ -174,7 +180,7 @@
             {{ collaborator.accessRight }}
           </p>
 
-          <!-- Rights Dropdown -->
+          <!-- Permission Dropdown -->
           <div
             v-if="userIsOwner"
             class="relative px-3 py-1 mx-4 bg-white itbkk-access-right"
@@ -182,19 +188,15 @@
             <!-- แสดงค่า accessRight ปัจจุบันใน select box -->
             <select
               v-model="collaborator.newAccessRight"
-              @change="
-                () =>
-                  changeCollaboratorRights(
-                    collaborator.oid,
-                    collaborator.newAccessRight
-                  )
-              "
+              @change="showChangeAccess = true"
               class="p-1 pr-8 border border-gray-300 rounded-md"
             >
               <option value="READ">READ</option>
               <option value="WRITE">WRITE</option>
             </select>
           </div>
+
+          <ChangePermission v-if="showChangeAccess" :data="collaborator" :newAccessRight="collaborator.newAccessRight" @close="closeChangeAccess"/>
 
           <button
             v-if="userIsOwner"

@@ -264,6 +264,7 @@
     return (
       boardDetail.value === userAuthItem.id ||
       boardDetail.value.accessRight === "WRITE" ||
+      boardDetail.value.accessRight === 'OWNER' ||
       isOwner.value
     )
   })

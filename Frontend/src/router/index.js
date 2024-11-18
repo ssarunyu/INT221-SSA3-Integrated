@@ -15,7 +15,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { hasPermission } from "@/utils/permission"
 // Lib
 import { selectToken } from '@/lib/selectToken'
-import CollabView from '@/components/CollabView.vue'
+import CollabView from '@/views/CollabView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
