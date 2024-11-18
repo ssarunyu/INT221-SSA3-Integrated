@@ -52,6 +52,7 @@
         `${import.meta.env.VITE_BASE_URL}/v3/boards/${route.params.boardId}`
       )
       boardDetail.value = responseBoardDetail
+      console.log(responseBoardDetail)
     } catch (error) {
       console.error("Error fetching tasks:", error)
       toastHandle.value = {
@@ -259,9 +260,11 @@
   }
 
   const canEditBoard = computed(() => {
+    // owner, write access can CRUD in board
     return (
       boardDetail.value === userAuthItem.id ||
-      boardDetail.value.accessRight === "WRITE"
+      boardDetail.value.accessRight === "WRITE" ||
+      isOwner.value
     )
   })
 </script>

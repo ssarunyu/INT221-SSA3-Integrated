@@ -162,13 +162,16 @@
         <div
           v-for="collaborator in collabDetail"
           :key="collaborator.email"
-          class="flex items-center p-4 mb-4 bg-white border border-gray-300 rounded-lg shadow-sm itbkk-item"
+          class="flex items-center justify-between p-4 mb-4 bg-white border border-gray-300 rounded-lg shadow-sm itbkk-item"
         >
-          <p class="flex-1 font-medium text-gray-800 itbkk-name">
+          <p class="font-medium text-gray-800 itbkk-name">
             {{ collaborator.name }}
           </p>
-          <p class="flex-1 text-gray-600 itbkk-email">
+          <p class="text-gray-600">
             {{ collaborator.email }}
+          </p>
+          <p class="text-gray-600">
+            {{ collaborator.accessRight }}
           </p>
 
           <!-- Rights Dropdown -->

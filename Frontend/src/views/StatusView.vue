@@ -11,7 +11,9 @@
 
   // Payload
   const userAuthItem = JSON.parse(localStorage.getItem("payload"))
+
   const route = useRoute()
+  
   const statusInBoard = ref({})
   const boardDetail = ref()
 
@@ -54,6 +56,8 @@
       `${import.meta.env.VITE_BASE_URL}/v3/boards/${route.params.boardId}`
     )
 
+    console.log(response)
+
     if (response) {
       boardDetail.value = response
       userAccessRight.value = response.accessRight || ""
@@ -64,7 +68,7 @@
   }
 
   const canEditStatus = computed(() => {
-    return isOwner.value || userAccessRight.value === "WRITE"
+    return (userAccessRight.value === 'WRITE' || userAccessRight.value === 'OWNER')
   })
   // Delete
   const statuses = ref(statusInBoard.value)
@@ -104,7 +108,8 @@
   onMounted(async () => {
     await fetchStatuses()
     await fetchBoardDetail()
-    userAccessRight.value = boardDetail.value?.accessRight || ""
+    console.log(canEditStatus.value)
+    // userAccessRight.value = boardDetail.value?.accessRight || ""
   })
 
   const showUserInfoPopup = ref(false)
