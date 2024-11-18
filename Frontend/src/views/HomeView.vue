@@ -100,32 +100,32 @@
   }
 
   // const tasks = ref(allTasks.value)
-  // const sortStage = ref(0);
+  // const sortStage = ref(0)
   // const changeSortStage = () => {
-  //     sortStage.value = (sortStage.value + 1) % 3;
-  // };
+  //     sortStage.value = (sortStage.value + 1) % 3
+  // }
 
   // const sortTask = computed(() => {
-  //     const copyTask = [...tasks.value];
+  //     const copyTask = [...tasks.value]
 
   //     const sortFunctions = {
   //         0: tasks => tasks,
   //         1: tasks => tasks.sort((a, b) => a.status.name.localeCompare(b.status.name)),
   //         2: tasks => tasks.sort((a, b) => b.status.name.localeCompare(a.status.name))
-  //     };
+  //     }
 
-  //     return sortFunctions[sortStage.value](copyTask);
-  // });
+  //     return sortFunctions[sortStage.value](copyTask)
+  // })
 
   // const sortIcon = computed(() => {
   //     const icons = {
   //         0: 'fa-solid fa-sort',
   //         1: 'fa-solid fa-sort-down',
   //         2: 'fa-solid fa-sort-up'
-  //     };
+  //     }
 
-  //     return icons[sortStage.value];
-  // });
+  //     return icons[sortStage.value]
+  // })
 
   // const allStatusArr = allStatuses.value
   // const filterSelect = ref([])
@@ -499,6 +499,6 @@
 
 <style scoped>
   .itbkk-item {
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.75rem
   }
 </style>

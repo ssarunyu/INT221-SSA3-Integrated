@@ -1,21 +1,21 @@
-import { createRouter, createWebHistory } from 'vue-router';
-import { getData } from '@/lib/fetchMethod';
-import HomeView from '@/views/HomeView.vue';
-import TaskDetail from '@/components/TaskDetail.vue';
-import AddPopup from '@/components/AddPopup.vue';
-import EditPopup from '@/components/EditPopup.vue';
-import AddStatusPopup from '@/components/AddStatusPopup.vue';
-import EditStatusPopup from '@/components/EditStatusPopup.vue';
-import Notfound from '@/views/Notfound.vue';
-import StatusView from '@/views/StatusView.vue';
-import LoginView from '@/views/LoginView.vue';
-import BoardView from '@/views/BoardView.vue';
-import AddBoardPopup from '@/components/AddBoardPopup.vue';
-import { useAuthStore } from '@/stores/authStore';
-import { hasPermission } from "@/utils/permission";
+import { createRouter, createWebHistory } from 'vue-router'
+import { getData } from '@/lib/fetchMethod'
+import HomeView from '@/views/HomeView.vue'
+import TaskDetail from '@/components/TaskDetail.vue'
+import AddPopup from '@/components/AddPopup.vue'
+import EditPopup from '@/components/EditPopup.vue'
+import AddStatusPopup from '@/components/AddStatusPopup.vue'
+import EditStatusPopup from '@/components/EditStatusPopup.vue'
+import Notfound from '@/views/Notfound.vue'
+import StatusView from '@/views/StatusView.vue'
+import LoginView from '@/views/LoginView.vue'
+import BoardView from '@/views/BoardView.vue'
+import AddBoardPopup from '@/components/AddBoardPopup.vue'
+import { useAuthStore } from '@/stores/authStore'
+import { hasPermission } from "@/utils/permission"
 // Lib
-import { selectToken } from '@/lib/selectToken';
-import CollabView from '@/components/CollabView.vue';
+import { selectToken } from '@/lib/selectToken'
+import CollabView from '@/components/CollabView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -79,77 +79,77 @@ const router = createRouter({
       beforeEnter: checkBoardAccess,
     },
   ],
-});
+})
 
 // Utility function to check board access
 async function checkBoardAccess(to, from, next) {
   try {
-    const token = JSON.parse(localStorage.getItem('token'));
-    const userPayload = JSON.parse(localStorage.getItem('payload'));
-    const boardId = to.params.boardId;
+    const token = JSON.parse(localStorage.getItem('token'))
+    const userPayload = JSON.parse(localStorage.getItem('payload'))
+    const boardId = to.params.boardId
 
     // ดึงข้อมูลของบอร์ดที่มีข้อมูลของเจ้าของ (Owner) และ Visibility
-    const responseBoardDetail = await apiRequest(`${import.meta.env.VITE_BASE_URL}/v3/boards/${boardId}`);
-    const dataBoardDetail = await responseBoardDetail.json();
+    const responseBoardDetail = await apiRequest(`${import.meta.env.VITE_BASE_URL}/v3/boards/${boardId}`)
+    const dataBoardDetail = await responseBoardDetail.json()
 
     // เส้นทางที่อนุญาตให้ผู้ใช้ทั่วไปสามารถเข้าถึง
-    const allowRoutes = ['Home', 'StatusView', 'TaskDetail'];
+    const allowRoutes = ['Home', 'StatusView', 'TaskDetail']
 
     if (!token || !userPayload) {
       // Unauthenticated user: ตรวจสอบ visibility
       if (dataBoardDetail.visibility === 'PUBLIC' && allowRoutes.includes(to.name)) {
-        to.meta.isOwner = false;
-        to.meta.collaboratorAccess = 'WRITE';
-        return next();
+        to.meta.isOwner = false
+        to.meta.collaboratorAccess = 'WRITE'
+        return next()
       }
     }
 
     // ตรวจสอบว่า userPayload เป็น owner หรือ collaborator
-    const permission = await hasPermission(userPayload, dataBoardDetail, allowRoutes, to.name);
+    const permission = await hasPermission(userPayload, dataBoardDetail, allowRoutes, to.name)
 
     if (permission.allowed) {
-      to.meta.isOwner = permission.isOwner;
-      return next();
+      to.meta.isOwner = permission.isOwner
+      return next()
     } else {
-      alert('Access denied, you do not have permission to view this page.');
+      alert('Access denied, you do not have permission to view this page.')
     }
   } catch (error) {
-    console.error('Error fetching board details:', error);
-    return next();
+    console.error('Error fetching board details:', error)
+    return next()
   }
 }
 
 // Navigation Guard for authentication and token management
 router.beforeEach(async (to, from, next) => {
-  const authStore = useAuthStore();
-  const token = JSON.parse(localStorage.getItem('token'));
-  const payload = JSON.parse(localStorage.getItem('payload'));
+  const authStore = useAuthStore()
+  const token = JSON.parse(localStorage.getItem('token'))
+  const payload = JSON.parse(localStorage.getItem('payload'))
 
   if (!token || !payload) {
     // ไม่มี token หรือ payload -> ส่งไปหน้าล็อกอิน
-    return to.name !== 'Login' ? next('/login') : next();
+    return to.name !== 'Login' ? next('/login') : next()
   }
 
   // ตรวจสอบสถานะ token หมดอายุ
   if (isTokenExpired(payload)) {
-    console.log('Access token expired.');
+    console.log('Access token expired.')
     // รอจนกว่าผู้ใช้จะทำการ action ก่อนจึงจะขอ access token ใหม่
   }
 
-  next();
-});
+  next()
+})
 
 // ตัวช่วยสำหรับการจัดการ request
 export const apiRequest = async (url, options = {}) => {
-  const authStore = useAuthStore();
-  const token = JSON.parse(localStorage.getItem('token'));
-  const headers = options.headers || {};
-  headers['Authorization'] = `Bearer ${token.access_token}`;
+  const authStore = useAuthStore()
+  const token = JSON.parse(localStorage.getItem('token'))
+  const headers = options.headers || {}
+  headers['Authorization'] = `Bearer ${token.access_token}`
 
   try {
-    const response = await fetch(url, { ...options, headers });
+    const response = await fetch(url, { ...options, headers })
     if (response.status === 401) {
-      console.log('Access token is invalid, attempting to refresh...');
+      console.log('Access token is invalid, attempting to refresh...')
       // ใช้ refresh token เพื่อขอ access token ใหม่
       const refreshResponse = await fetch(`${import.meta.env.VITE_BASE_URL}/token`, {
         method: 'POST',
@@ -157,32 +157,32 @@ export const apiRequest = async (url, options = {}) => {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token.refresh_token}`,
         },
-      });
+      })
 
       if (refreshResponse.ok) {
-        const newTokens = await refreshResponse.json();
-        authStore.setTokens(newTokens.access_token, newTokens.refresh_token, newTokens);
+        const newTokens = await refreshResponse.json()
+        authStore.setTokens(newTokens.access_token, newTokens.refresh_token, newTokens)
         // ลองทำ request เดิมอีกครั้ง
-        headers['Authorization'] = `Bearer ${newTokens.access_token}`;
-        return await fetch(url, { ...options, headers });
+        headers['Authorization'] = `Bearer ${newTokens.access_token}`
+        return await fetch(url, { ...options, headers })
       } else {
-        console.error('Failed to refresh token, redirecting to login...');
-        authStore.clearTokens();
-        router.push('/login');
-        throw new Error('Session expired. Please log in again.');
+        console.error('Failed to refresh token, redirecting to login...')
+        authStore.clearTokens()
+        router.push('/login')
+        throw new Error('Session expired. Please log in again.')
       }
     }
-    return response;
+    return response
   } catch (error) {
-    console.error('Request error:', error);
-    throw error;
+    console.error('Request error:', error)
+    throw error
   }
-};
+}
 
 // Utility function to check token expiration
 function isTokenExpired(payload) {
-  const currentTime = Math.floor(Date.now() / 1000);
-  return payload.exp < currentTime;
+  const currentTime = Math.floor(Date.now() / 1000)
+  return payload.exp < currentTime
 }
 
-export default router;
+export default router

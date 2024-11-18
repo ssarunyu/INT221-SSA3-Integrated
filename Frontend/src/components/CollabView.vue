@@ -104,10 +104,10 @@
       `${import.meta.env.VITE_BASE_URL}/v3/boards/${
         route.params.boardId
       }/collabs`,
-      currentUser.oid // ใช้ oid ของตัวเอง
+      currentUser.oid
     )
     if (response && response.ok) {
-      router.push({ name: "Home" }) // หลังจากออกจาก board จะ redirect ไปหน้า Home
+      router.push({ name: "Home" })
     } else {
       console.error("Failed to leave board")
     }

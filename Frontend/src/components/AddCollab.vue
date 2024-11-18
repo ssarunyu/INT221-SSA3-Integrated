@@ -70,7 +70,7 @@
         @click="closeModal"
         class="absolute text-xl font-bold text-gray-400 top-1 right-1.5 pr-1.5 hover:text-gray-600 transition-transform hover:scale-105"
       >
-        &times;
+        &times
       </button>
       <h2 class="mb-4 text-xl font-bold">Add Collaborator</h2>
 

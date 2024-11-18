@@ -370,7 +370,7 @@ async function postCollab(url, email, accessRight) {
 }
 
 const updateAccessRight = async (url, collaboratorOid, newAccessRight) => {
-    const token = JSON.parse(localStorage.getItem("token"));
+    const token = JSON.parse(localStorage.getItem("token"))
     try {
       const response = await fetch(url, {
         method: "PATCH",
@@ -379,21 +379,21 @@ const updateAccessRight = async (url, collaboratorOid, newAccessRight) => {
           "Authorization": `Bearer ${token.access_token}`,
         },
         body: JSON.stringify({ accessRight: newAccessRight }),
-      });
+      })
   
       if (response.status === 401) {
-        localStorage.removeItem("token");
-        localStorage.removeItem("payload");
-        router.push({ name: "Login" });
+        localStorage.removeItem("token")
+        localStorage.removeItem("payload")
+        router.push({ name: "Login" })
       }
   
       if (response.ok) {
-        return await response.json();
+        return await response.json()
       } else {
-        throw new Error("Failed to update access right");
+        throw new Error("Failed to update access right")
       }
     } catch (error) {
-      console.error("Error updating access right:", error);
+      console.error("Error updating access right:", error)
     
     }
   }
