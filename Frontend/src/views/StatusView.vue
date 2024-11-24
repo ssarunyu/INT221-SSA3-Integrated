@@ -10,7 +10,11 @@
   import TransferDeleteStatusPopup from "@/components/TransferDeleteStatusPopup.vue"
 
   // Payload
-  const userAuthItem = JSON.parse(localStorage.getItem("payload"))
+  let userAuthItem = JSON.parse(localStorage.getItem("payload"))
+  // This is default for unauth kub
+  if(userAuthItem === null || userAuthItem === undefined) {
+    userAuthItem = {name: 'Unauthenticate user'}
+  }
 
   const route = useRoute()
   
@@ -115,7 +119,11 @@
   const showUserInfoPopup = ref(false)
 
   const openUserInfoPopup = () => {
-    showUserInfoPopup.value = true
+    if(userAuthItem.name !== 'Unauthenticate user') {
+      showUserInfoPopup.value = true
+    } else {
+      showUserInfoPopup.value = false
+    }
   }
 
   const closeUserInfoPopup = () => {

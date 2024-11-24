@@ -1,5 +1,5 @@
 <script setup>
-  import { ref } from "vue"
+  import { ref, watch } from "vue"
   import { useRoute } from "vue-router"
   import { postCollab, getData } from "@/lib/fetchMethod.js"
 
@@ -53,11 +53,20 @@
       closeModal()
     } else if (res.status === 400) {
         showError("Email address cannot be empty!")
+    } else if (res.status === 403) {
+      showError('You do not have permission to add board collaborator')
     } else {
-        console.log(res)
+      console.log(res)
         showError("There is a problem. Please try again later.")
     }
 }
+
+const disabledAdd = ref(false)
+const payload = JSON.parse(localStorage.getItem('payload'))
+
+watch(newCollabEmail, (newValue) => {
+  disabledAdd.value = newValue === payload.email || newValue.length > 50
+})
 </script>
 
 <template>
@@ -125,7 +134,8 @@
       <div class="flex justify-between mt-4">
         <button
           @click="confirmAdd"
-          class="px-4 py-2 font-semibold text-white transition-all bg-blue-500 rounded itbkk-button-confirm hover:bg-blue-600"
+          :disabled="disabledAdd"
+          class="disabled:bg-blue-200 disabled:cursor-not-allowed px-4 py-2 font-semibold text-white transition-all bg-blue-500 rounded itbkk-button-confirm hover:bg-blue-600"
         >
           Add
         </button>
