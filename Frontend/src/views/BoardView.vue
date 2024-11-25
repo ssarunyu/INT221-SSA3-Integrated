@@ -116,7 +116,7 @@
       <div class="flex flex-wrap items-center justify-center gap-5 mt-5">
         <template v-for="board in boards.personalBoards" :key="board.id">
           <div
-            class="w-full sm:w-1/2 md:w-1/3 lg:w-1/4 xl:w-1/5 duration-300 bg-[#FFE4EB] rounded-lg shadow-lg cursor-pointer hover:bg-[#bed9e6] transition-transform hover:scale-105"
+            class="w-full sm:w-1/2 md:w-1/3 lg:w-1/4 xl:w-1/5 duration-300 bg-white rounded-lg shadow-lg cursor-pointer hover:bg-[#bed9e6] transition-transform hover:scale-105"
           >
             <div
               @click="

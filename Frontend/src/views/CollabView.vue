@@ -54,24 +54,24 @@
   const showAlert = ref(false)
 
   // ใช้ updateAccessRight ที่คุณมีอยู่แล้ว
-  const changeCollaboratorRights = async (collaboratorOid, newAccessRight) => {
-    const url = `${import.meta.env.VITE_BASE_URL}/v3/boards/${
-      route.params.boardId
-    }/collabs/${collaboratorOid}`
-    const response = await updateAccessRight(
-      url,
-      collaboratorOid,
-      newAccessRight
-    )
-    if (response.ok) {
-      loadCollabDetails()
-      alertMessage.value = "Access rights updated successfully."
-      showAlert.value = true
-      setTimeout(() => {
-        showAlert.value = false
-      }, 3000)
-    }
-  }
+  // const changeCollaboratorRights = async (collaboratorOid, newAccessRight) => {
+  //   const url = `${import.meta.env.VITE_BASE_URL}/v3/boards/${
+  //     route.params.boardId
+  //   }/collabs/${collaboratorOid}`
+  //   const response = await updateAccessRight(
+  //     url,
+  //     collaboratorOid,
+  //     newAccessRight
+  //   )
+  //   if (response.ok) {
+  //     loadCollabDetails()
+  //     alertMessage.value = "Access rights updated successfully."
+  //     showAlert.value = true
+  //     setTimeout(() => {
+  //       showAlert.value = false
+  //     }, 3000)
+  //   }
+  // }
 
   const openRemoveModal = collaborator => {
     collabToRemove.value = collaborator.oid

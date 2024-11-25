@@ -380,7 +380,7 @@
       </div>
       <!-- Head of table -->
       <div
-        class="flex items-center justify-between px-4 py-3 bg-[#FFE4EB] rounded-full shadow-sm border border-[#17415e] mx-20"
+        class="flex items-center justify-between px-4 py-3 bg-white rounded-full shadow-sm mx-20"
       >
         <p class="flex-1 text-center">Title</p>
         <p class="flex-1 text-center">Assignees</p>
@@ -396,7 +396,7 @@
       <div class="flex flex-col items-center justify-center w-full space-y-5">
         <button
           @click="router.push({ name: 'AddTask' })"
-          class="w-1/2 p-2 duration-300 rounded-lg cursor-pointer itbkk-button-add disabled disabled:cursor-not-allowed bg-[#FFE4EB] text-[#17415e] hover:bg-[#3b7fb3] hover:text-white shadow-inner"
+          class="w-1/2 p-2 duration-300 rounded-lg cursor-pointer itbkk-button-add disabled disabled:cursor-not-allowed bg-gray-300 text-[#17415e] hover:bg-[#3b7fb3] hover:text-white shadow-inner"
           :disabled="!canEditBoard"
         >
           + Add New Task
@@ -410,7 +410,7 @@
           <div
             v-for="item in allTasks"
             :key="item.id"
-            class="relative flex items-center justify-between w-[90%] max-w-[1400px] p-3 rounded-md shadow-md itbkk-item bg-[#FFE4EB]"
+            class="relative flex items-center justify-between w-[90%] max-w-[1400px] p-3 rounded-md shadow-md itbkk-item bg-white"
           >
             <div
               class="absolute left-0 w-1 h-10"

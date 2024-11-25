@@ -1,5 +1,5 @@
 <script setup>
-  import { ref, watch } from "vue"
+  import { onMounted, ref, watch } from "vue"
   import { useRoute } from "vue-router"
   import { postCollab, getData } from "@/lib/fetchMethod.js"
 
@@ -27,6 +27,15 @@
   const closeModal = () => {
     emit("open")
   }
+
+  onMounted(async () => {
+    const responseCollab = await getData(
+      `${import.meta.env.VITE_BASE_URL}/v3/boards/${
+        route.params.boardId
+      }/collabs`
+    )
+    collabDetail.value = [...responseCollab.collaborators]
+  })
 
   const addNewCollaborator = async () => {
     const responseCollab = await getData(
@@ -71,8 +80,12 @@ const isValidEmail = (email) => {
   return emailRegex.test(email);
 };
 
+const checkAlreadyCollab = () => {
+  const findExist = collabDetail.value.find(x => x.email === newCollabEmail.value)
+}
+
 watch(newCollabEmail, (newValue) => {
-  disabledAdd.value = newValue === payload.email || newValue.length > 50  || !isValidEmail(newValue)
+  disabledAdd.value = newValue === payload.email || newValue.length > 50  || !isValidEmail(newValue) || checkAlreadyCollab()
 })
 </script>
 

@@ -84,61 +84,73 @@ const router = createRouter({
 // Utility function to check board access
 async function checkBoardAccess(to, from, next) {
   try {
-    const token = JSON.parse(localStorage.getItem('token'))
-    const userPayload = JSON.parse(localStorage.getItem('payload'))
-    const boardId = to.params.boardId
+    const token = JSON.parse(localStorage.getItem('token'));
+    const userPayload = JSON.parse(localStorage.getItem('payload'));
+    const boardId = to.params.boardId;
 
-    // ดึงข้อมูลของบอร์ดที่มีข้อมูลของเจ้าของ (Owner) และ Visibility
-    const responseBoardDetail = await apiRequest(`${import.meta.env.VITE_BASE_URL}/v3/boards/${boardId}`)
-    const dataBoardDetail = await responseBoardDetail.json()
+    const responseBoardDetail = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${boardId}`);
+    // const responseBoardCollab = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${boardId}/collabs`)
 
-    // เส้นทางที่อนุญาตให้ผู้ใช้ทั่วไปสามารถเข้าถึง
-    const allowRoutes = ['Home', 'StatusView', 'TaskDetail']
 
-    if (!token || !userPayload) {
-      // Unauthenticated user: ตรวจสอบ visibility
-      if (dataBoardDetail.visibility === 'PUBLIC' && allowRoutes.includes(to.name)) {
-        to.meta.isOwner = false
-        to.meta.collaboratorAccess = 'READ'
-        return next()
+    const allowRoute = ['Home', 'StatusView', 'TaskDetail'];
+
+    // Authenticated user with token
+    if (token && userPayload) {
+
+      if (responseBoardDetail.owner.userId === userPayload.oid) {
+        to.meta.isOwner = true;
+        return next(); // Owner can access all routes
+      } else {
+        if (allowRoute.includes(to.name)) {
+          to.meta.isOwner = false;
+          return next(); // Non-owner access to allowed routes
+        } else {
+          alert('Access denied, you do not have permission to view this page.');
+          return next({ name: 'Login' }); // Redirect to login if not allowed
+        }
       }
     }
 
-    // ตรวจสอบว่า userPayload เป็น owner หรือ collaborator
-    const permission = await hasPermission(userPayload, dataBoardDetail, allowRoutes, to.name)
-
-    if (permission.allowed) {
-      to.meta.isOwner = permission.isOwner
-      return next()
-    } else {
-      alert('Access denied, you do not have permission to view this page.')
+    // Unauthenticated user control
+    if (!userPayload || !token) {
+      if (responseBoardDetail.visibility === 'PUBLIC') {
+        to.meta.isOwner = false;
+        if (allowRoute.includes(to.name)) {
+          return next(); // Allow public access to certain routes
+        } else {
+          alert('Access denied, you do not have permission to view this page.');
+          return next({ name: 'Login' }); // Redirect to login if not allowed
+        }
+      }
     }
+
+    return next(); // Proceed if no conditions are met
   } catch (error) {
-    console.error('Error fetching board details:', error)
-    alert('Access denined, you do not have permission to view this page')
-    return next('/login')
+    console.error('Error fetching board details:', error);
+    alert('An error occurred while checking board access.');
+    return next(); // Proceed to next route despite error
   }
 }
 
 // Navigation Guard for authentication and token management
-router.beforeEach(async (to, from, next) => {
-  const authStore = useAuthStore()
-  const token = JSON.parse(localStorage.getItem('token'))
-  const payload = JSON.parse(localStorage.getItem('payload'))
+// router.beforeEach(async (to, from, next) => {
+//   const authStore = useAuthStore()
+//   const token = JSON.parse(localStorage.getItem('token'))
+//   const payload = JSON.parse(localStorage.getItem('payload'))
 
-  // if (!token || !payload) {
-  //   // ไม่มี token หรือ payload -> ส่งไปหน้าล็อกอิน
-  //   return to.name !== 'Login' ? next('/login') : next()
-  // }
+//   // if (!token || !payload) {
+//   //   // ไม่มี token หรือ payload -> ส่งไปหน้าล็อกอิน
+//   //   return to.name !== 'Login' ? next('/login') : next()
+//   // }
 
-  // ตรวจสอบสถานะ token หมดอายุ
-  if (isTokenExpired(payload)) {
-    console.log('Access token expired.')
-    // รอจนกว่าผู้ใช้จะทำการ action ก่อนจึงจะขอ access token ใหม่
-  }
+//   // ตรวจสอบสถานะ token หมดอายุ
+//   if (isTokenExpired(payload)) {
+//     console.log('Access token expired.')
+//     // รอจนกว่าผู้ใช้จะทำการ action ก่อนจึงจะขอ access token ใหม่
+//   }
 
-  next()
-})
+//   next()
+// })
 
 // ตัวช่วยสำหรับการจัดการ request
 export const apiRequest = async (url, options = {}) => {
