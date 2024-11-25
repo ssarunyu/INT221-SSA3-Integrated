@@ -114,7 +114,14 @@
       console.error("Failed to leave board")
     }
   }
+
   const showChangeAccess = ref(false)
+  const selectedCollab = ref(null)
+  const openChangeAccess = (userSelect) => {
+    selectedCollab.value = userSelect
+    showChangeAccess.value = true
+  }
+
   const closeChangeAccess = (a) => {
     showChangeAccess.value = false
   }
@@ -188,7 +195,7 @@
             <!-- แสดงค่า accessRight ปัจจุบันใน select box -->
             <select
               v-model="collaborator.newAccessRight"
-              @change="showChangeAccess = true"
+              @change="openChangeAccess(collaborator)"
               class="p-1 pr-8 border border-gray-300 rounded-md"
             >
               <option value="READ">READ</option>
@@ -196,7 +203,7 @@
             </select>
           </div>
 
-          <ChangePermission v-if="showChangeAccess" :data="collaborator" :newAccessRight="collaborator.newAccessRight" @close="closeChangeAccess"/>
+          <ChangePermission v-if="showChangeAccess" :data="selectedCollab" :newAccessRight="collaborator.newAccessRight" @close="closeChangeAccess" />
 
           <button
             v-if="userIsOwner"

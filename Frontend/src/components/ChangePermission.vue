@@ -27,11 +27,13 @@ const changeCollaboratorRights = async (collaboratorOid, newAccessRight) => {
       newAccessRight
     )
     if(response) {
-        emit('close')
+        emit('close', response)
+        window.location.reload()
     }
-    console.log(response)
   }
   const handleClose = () => {
+    // Forced to reload page to fix ui problem (dead)
+    window.location.reload()
     emit('close', props.data)
   }
 
