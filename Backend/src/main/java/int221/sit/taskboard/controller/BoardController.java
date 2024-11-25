@@ -105,7 +105,7 @@ public class BoardController {
 
     @PostMapping("")
     public ResponseEntity<BoardForCreated> createBoard(@Valid @RequestBody(required = false) BoardForCreated bfc, HttpServletRequest request) {
-        if (bfc == null) {
+        if (bfc == null || bfc.getName() == null || bfc.getName().isEmpty()) {
             throw new BadRequestException("Please fill in the board information completely!");
         }
 

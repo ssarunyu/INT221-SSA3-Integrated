@@ -52,9 +52,11 @@
       emit("addCollaborator")
       closeModal()
     } else if (res.status === 400) {
-        showError("Email address cannot be empty!")
+      showError("Email address cannot be empty!")
     } else if (res.status === 403) {
       showError('You do not have permission to add board collaborator')
+    } else if (res.status === 409) {
+      showError("The user is already a collaborator of this board.")
     } else {
       console.log(res)
         showError("There is a problem. Please try again later.")
@@ -140,7 +142,7 @@ watch(newCollabEmail, (newValue) => {
         <button
           @click="confirmAdd"
           :disabled="disabledAdd"
-          class="disabled:bg-blue-200 disabled:cursor-not-allowed px-4 py-2 font-semibold text-white transition-all bg-blue-500 rounded itbkk-button-confirm hover:bg-blue-600"
+          class="px-4 py-2 font-semibold text-white transition-all bg-blue-500 rounded disabled:bg-blue-200 disabled:cursor-not-allowed itbkk-button-confirm hover:bg-blue-600"
         >
           Add
         </button>

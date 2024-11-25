@@ -80,6 +80,10 @@ public class CollaboratorService {
 
         // ตรวจสอบว่าผู้ใช้ที่ต้องการเพิ่มมีอยู่ในระบบหรือไม่
         UserDetails userDetails = jwtUserDetailsService.loadUserByEmail(collaboratorEmail.trim());
+        if (userDetails == null) {
+            throw new ItemNotFoundException("The email you entered was not found. Please check and try again.");
+        }
+
         UserList user = userListRepository.findByUsername(userDetails.getUsername());
 
         if (user == null) {
