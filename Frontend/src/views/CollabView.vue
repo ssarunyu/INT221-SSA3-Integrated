@@ -122,8 +122,11 @@
     showChangeAccess.value = true
   }
 
-  const closeChangeAccess = (a) => {
+  const closeChangeAccess = (newUpdate) => {
+    console.log(newUpdate)
     showChangeAccess.value = false
+    const findIndex = collabDetail.value.findIndex(x => x.oid === newUpdate.oid)
+    collabDetail.value[findIndex] = newUpdate
   }
 </script>
 

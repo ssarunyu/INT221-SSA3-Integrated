@@ -15,7 +15,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['close'])
 
-onMounted(() => console.log(props.data))
+// onMounted(() => console.log(props.data))
 
 const changeCollaboratorRights = async (collaboratorOid, newAccessRight) => {
     const url = `${import.meta.env.VITE_BASE_URL}/v3/boards/${
@@ -28,12 +28,10 @@ const changeCollaboratorRights = async (collaboratorOid, newAccessRight) => {
     )
     if(response) {
         emit('close', response)
-        window.location.reload()
     }
   }
   const handleClose = () => {
     // Forced to reload page to fix ui problem (dead)
-    window.location.reload()
     emit('close', props.data)
   }
 
@@ -45,7 +43,7 @@ const changeCollaboratorRights = async (collaboratorOid, newAccessRight) => {
               <div class="p-6">
                 <h2 class="text-lg font-semibold text-gray-800">Change Access Rights</h2>
                 <p class="mt-4 text-sm text-gray-600">
-                  Do you want to change access right of "{{ props.data.name }}" to "{{ props.newAccessRight }}"
+                  Do you want to change access right of "{{ props.data.name }}" to "{{ props.data.newAccessRight }}"
                 </p>
                 <div class="flex items-center justify-end mt-6 gap-3">
                   <button 
@@ -55,7 +53,7 @@ const changeCollaboratorRights = async (collaboratorOid, newAccessRight) => {
                   </button>
                   <button 
                     class="px-4 py-2 text-sm font-medium text-white bg-blue-500 rounded-lg hover:bg-blue-600"
-                    @click="changeCollaboratorRights(props.data.oid, props.newAccessRight)">
+                    @click="changeCollaboratorRights(props.data.oid, props.data.newAccessRight)">
                     Confirm
                   </button>
                 </div>
