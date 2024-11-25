@@ -64,8 +64,13 @@
 const disabledAdd = ref(false)
 const payload = JSON.parse(localStorage.getItem('payload'))
 
+const isValidEmail = (email) => {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return emailRegex.test(email);
+};
+
 watch(newCollabEmail, (newValue) => {
-  disabledAdd.value = newValue === payload.email || newValue.length > 50
+  disabledAdd.value = newValue === payload.email || newValue.length > 50  || !isValidEmail(newValue)
 })
 </script>
 

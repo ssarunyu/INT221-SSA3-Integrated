@@ -183,7 +183,7 @@
           <!-- Permission Dropdown -->
           <div
             v-if="userIsOwner"
-            class="relative px-3 py-1 mx-4 bg-white itbkk-access-right"
+            class="px-3 py-1 mx-4 bg-white itbkk-access-right"
           >
             <!-- แสดงค่า accessRight ปัจจุบันใน select box -->
             <select

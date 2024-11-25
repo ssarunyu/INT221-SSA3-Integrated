@@ -99,7 +99,7 @@ async function checkBoardAccess(to, from, next) {
       // Unauthenticated user: ตรวจสอบ visibility
       if (dataBoardDetail.visibility === 'PUBLIC' && allowRoutes.includes(to.name)) {
         to.meta.isOwner = false
-        to.meta.collaboratorAccess = 'WRITE'
+        to.meta.collaboratorAccess = 'READ'
         return next()
       }
     }
@@ -115,29 +115,30 @@ async function checkBoardAccess(to, from, next) {
     }
   } catch (error) {
     console.error('Error fetching board details:', error)
-    return next()
+    alert('Access denined, you do not have permission to view this page')
+    return next('/login')
   }
 }
 
 // Navigation Guard for authentication and token management
-// router.beforeEach(async (to, from, next) => {
-//   const authStore = useAuthStore()
-//   const token = JSON.parse(localStorage.getItem('token'))
-//   const payload = JSON.parse(localStorage.getItem('payload'))
+router.beforeEach(async (to, from, next) => {
+  const authStore = useAuthStore()
+  const token = JSON.parse(localStorage.getItem('token'))
+  const payload = JSON.parse(localStorage.getItem('payload'))
 
-//   if (!token || !payload) {
-//     // ไม่มี token หรือ payload -> ส่งไปหน้าล็อกอิน
-//     return to.name !== 'Login' ? next('/login') : next()
-//   }
+  // if (!token || !payload) {
+  //   // ไม่มี token หรือ payload -> ส่งไปหน้าล็อกอิน
+  //   return to.name !== 'Login' ? next('/login') : next()
+  // }
 
-//   // ตรวจสอบสถานะ token หมดอายุ
-//   if (isTokenExpired(payload)) {
-//     console.log('Access token expired.')
-//     // รอจนกว่าผู้ใช้จะทำการ action ก่อนจึงจะขอ access token ใหม่
-//   }
+  // ตรวจสอบสถานะ token หมดอายุ
+  if (isTokenExpired(payload)) {
+    console.log('Access token expired.')
+    // รอจนกว่าผู้ใช้จะทำการ action ก่อนจึงจะขอ access token ใหม่
+  }
 
-//   next()
-// })
+  next()
+})
 
 // ตัวช่วยสำหรับการจัดการ request
 export const apiRequest = async (url, options = {}) => {
