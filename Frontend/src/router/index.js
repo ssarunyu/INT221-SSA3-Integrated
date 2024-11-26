@@ -89,24 +89,34 @@ async function checkBoardAccess(to, from, next) {
     const boardId = to.params.boardId;
 
     const responseBoardDetail = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${boardId}`);
-    // const responseBoardCollab = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${boardId}/collabs`)
-
+    const responseBoardCollab = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${boardId}/collabs`)
 
     const allowRoute = ['Home', 'StatusView', 'TaskDetail'];
 
     // Authenticated user with token
     if (token && userPayload) {
-
+      // Else mean not owner but authen
       if (responseBoardDetail.owner.userId === userPayload.oid) {
         to.meta.isOwner = true;
         return next(); // Owner can access all routes
       } else {
-        if (allowRoute.includes(to.name)) {
+        const findAccess = responseBoardCollab.collaborators.find(collab => collab.oid === userPayload.oid)
+        console.log(findAccess)
+        if(findAccess.accessRight === 'READ' && allowRoute.includes(to.name)) {
+          to.meta.isOwner = false
+          return next()
+        }
+        else if(findAccess.accessRight === 'WRITE') {
+          to.meta.isOwner = true
+          return next()
+        }
+        else if (allowRoute.includes(to.name)) {
           to.meta.isOwner = false;
-          return next(); // Non-owner access to allowed routes
-        } else {
+          return next() // Non-owner access to allowed routes
+        }
+        else {
           alert('Access denied, you do not have permission to view this page.');
-          return next({ name: 'Login' }); // Redirect to login if not allowed
+          return next({ name: 'Login' })
         }
       }
     }
@@ -126,7 +136,7 @@ async function checkBoardAccess(to, from, next) {
 
     return next(); // Proceed if no conditions are met
   } catch (error) {
-    console.error('Error fetching board details:', error);
+    console.error(error);
     alert('An error occurred while checking board access.');
     return next(); // Proceed to next route despite error
   }
