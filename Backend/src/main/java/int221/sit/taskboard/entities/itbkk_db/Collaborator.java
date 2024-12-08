@@ -35,6 +35,18 @@ public class Collaborator {
 
     public enum AccessRight {
         READ,
-        WRITE
+        WRITE,
+        PENDING
     }
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Status status;
+
+    public enum Status {
+        PENDING,
+        ACCEPTED,
+        DECLINED,
+        ACTIVE
+        }
 }

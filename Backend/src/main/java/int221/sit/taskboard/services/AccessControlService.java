@@ -42,6 +42,17 @@ public class AccessControlService {
             return true;
         }
 
+        // ตรวจสอบ Collaborator
+        Collaborator collaborator = collaboratorRepository.findCollaboratorByCollabIdAndBoardId(userId, boardId);
+        if (collaborator == null) {
+            throw new AccessDeniedException("You are not a collaborator for this board.");
+        }
+
+        // ตรวจสอบสถานะของ Collaborator
+        if (!collaborator.getStatus().equals(Collaborator.Status.ACTIVE)) {
+            throw new AccessDeniedException("Your collaboration request is not active. Access denied.");
+        }
+
         // ตรวจสอบสิทธิ์การเข้าถึงของผู้ใช้ที่ไม่ใช่เจ้าของ
         if (requiredAccess == Collaborator.AccessRight.READ) {
             // ตรวจสอบสิทธิ์การอ่านของผู้ใช้

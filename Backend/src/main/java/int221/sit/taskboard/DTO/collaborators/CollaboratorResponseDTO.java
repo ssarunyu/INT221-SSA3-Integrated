@@ -20,4 +20,5 @@ public class CollaboratorResponseDTO {
     private String email;
     private Collaborator.AccessRight accessRight;
     private ZonedDateTime addedOn;
+    private Collaborator.Status status;
 }

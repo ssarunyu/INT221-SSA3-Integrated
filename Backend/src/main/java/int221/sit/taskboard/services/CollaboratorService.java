@@ -1,11 +1,10 @@
 package int221.sit.taskboard.services;
 
-import int221.sit.taskboard.DTO.collaborators.CollaboratorListResponseDTO;
-import int221.sit.taskboard.DTO.collaborators.CollaboratorResponseDTO;
-import int221.sit.taskboard.DTO.collaborators.PatchCollaboratorDTO;
+import int221.sit.taskboard.DTO.collaborators.*;
 import int221.sit.taskboard.entities.itbkk_db.Boards;
 import int221.sit.taskboard.entities.itbkk_db.Collaborator;
 import int221.sit.taskboard.entities.itbkk_db.UserList;
+import int221.sit.taskboard.exceptions.BadRequestException;
 import int221.sit.taskboard.exceptions.ConflictException;
 import int221.sit.taskboard.exceptions.ItemNotFoundException;
 import int221.sit.taskboard.repositories.auth.UserRepository;
@@ -38,24 +37,33 @@ public class CollaboratorService {
     @Autowired
     private JwtUserDetailsService jwtUserDetailsService;
 
+    @Autowired
+    private EmailService emailService;
+
     // ดึงรายชื่อผู้ร่วมงานทั้งหมดในบอร์ด
     public CollaboratorListResponseDTO getCollaboratorsByBoardId(String boardId) {
         Boards board = boardRepository.findByBoardId(boardId);
         List<Collaborator> collaborators = collaboratorRepository.findByBoard(board);
 
-        List<CollaboratorResponseDTO> collaboratorList = collaborators.stream()
-                .map(collaborator -> new CollaboratorResponseDTO(
-                        collaborator.getUser().getUserListId(),
-                        collaborator.getUser().getName(),
-                        collaborator.getUser().getEmail(),
-                        collaborator.getAccessRight(),
-                        collaborator.getAddedOn()))
-                .collect(Collectors.toList());
+        List<CollaboratorResponseDTO> collaboratorList = collaborators.stream().map(collaborator -> new CollaboratorResponseDTO(collaborator.getUser().getUserListId(), collaborator.getUser().getName(), collaborator.getUser().getEmail(), collaborator.getAccessRight(), collaborator.getAddedOn(), collaborator.getStatus())).collect(Collectors.toList());
 
         CollaboratorListResponseDTO response = new CollaboratorListResponseDTO();
         response.setCollaborators(collaboratorList);
 
         return response;
+    }
+
+    public Collaborator getCollaboratorAndBoard(String boardId, String userId) {
+        // ค้นหาข้อมูล Collaborator ที่ตรงกับ boardId และ userId
+        Collaborator collaborator = collaboratorRepository.findCollaboratorByBoardIdAndUserId(boardId, userId);
+
+        // ถ้าไม่พบข้อมูลใดๆ จะโยน exception
+        if (collaborator == null) {
+            throw new ItemNotFoundException("Collaborator not found for the specified board and user.");
+        }
+
+        // คืนค่า Collaborator ที่ค้นพบ
+        return collaborator;
     }
 
     public CollaboratorResponseDTO getCollaboratorByCollabId(String boardId, String collabId) {
@@ -64,19 +72,12 @@ public class CollaboratorService {
             throw new ItemNotFoundException("Collaborator not found for the specified board.");
         }
 
-        return new CollaboratorResponseDTO(
-                collaborator.getUser().getUserListId(),
-                collaborator.getUser().getName(),
-                collaborator.getUser().getEmail(),
-                collaborator.getAccessRight(),
-                collaborator.getAddedOn()
-        );
+        return new CollaboratorResponseDTO(collaborator.getUser().getUserListId(), collaborator.getUser().getName(), collaborator.getUser().getEmail(), collaborator.getAccessRight(), collaborator.getAddedOn(), collaborator.getStatus());
     }
 
     public CollaboratorResponseDTO addCollaborator(String boardId, String collaboratorEmail, String accessRight) {
         // ตรวจสอบว่าบอร์ดมีอยู่หรือไม่
-        Boards board = boardRepository.findById(boardId)
-                .orElseThrow(() -> new ItemNotFoundException("Board not found"));
+        Boards board = boardRepository.findById(boardId).orElseThrow(() -> new ItemNotFoundException("Board not found"));
 
         // ตรวจสอบว่าผู้ใช้ที่ต้องการเพิ่มมีอยู่ในระบบหรือไม่
         UserDetails userDetails = jwtUserDetailsService.loadUserByEmail(collaboratorEmail.trim());
@@ -87,45 +88,53 @@ public class CollaboratorService {
         UserList user = userListRepository.findByUsername(userDetails.getUsername());
 
         if (user == null) {
-           throw new ItemNotFoundException("User not found");
+            throw new ItemNotFoundException("User not found");
         }
 
         // ตรวจสอบว่าผู้ใช้เป็นผู้ร่วมงานอยู่แล้วหรือไม่
         if (hasCollaborator(boardId, collaboratorEmail)) {
-            throw new ConflictException("The user is already a collaborator of this board.");
+            throw new ConflictException("The user is already the collaborator or pending collaborator of this board");
+        }
+
+        // ตรวจสอบว่า accessRight ที่ได้รับเป็นค่าที่ถูกต้องหรือไม่
+        Collaborator.AccessRight accessRightEnum;
+        try {
+            accessRightEnum = Collaborator.AccessRight.valueOf(accessRight.toUpperCase());
+        } catch (BadRequestException e) {
+            throw new BadRequestException("Invalid access right provided: " + accessRight);
         }
 
         // สร้างผู้ร่วมงานใหม่
         Collaborator collaborator = new Collaborator();
         collaborator.setBoard(board);
         collaborator.setUser(user);
-        collaborator.setAccessRight(Collaborator.AccessRight.valueOf(accessRight.toUpperCase())); // แปลงค่าเป็น Enum
+        collaborator.setAccessRight(accessRightEnum);
+        collaborator.setStatus(Collaborator.Status.PENDING);
         collaborator.setAddedOn(ZonedDateTime.now());
 
         // บันทึกผู้ร่วมงานในฐานข้อมูล
         collaboratorRepository.save(collaborator);
+        emailService.sendInvitationEmail(board, userDetails.getUsername(), String.valueOf(collaborator.getAccessRight()));
 
         // สร้างและส่งกลับ DTO สำหรับผู้ร่วมงานที่ถูกเพิ่ม
-        return new CollaboratorResponseDTO(
-                user.getUserListId(),
-                user.getName(),
-                user.getEmail(),
-                collaborator.getAccessRight(),
-                collaborator.getAddedOn()
-        );
+        return new CollaboratorResponseDTO(user.getUserListId(), user.getName(), user.getEmail(), collaborator.getAccessRight(), collaborator.getAddedOn(), collaborator.getStatus());
     }
 
-    public boolean hasCollaborator(String boardId, String collaboratorEmail){
+    public Collaborator updateStatus(String collabId, Collaborator.Status status) {
+        Collaborator collaborator = collaboratorRepository.findById(collabId).orElseThrow(() -> new RuntimeException("Collaborator not found"));
+
+        collaborator.setStatus(status);
+        return collaboratorRepository.save(collaborator);
+    }
+
+    public boolean hasCollaborator(String boardId, String collaboratorEmail) {
         Collaborator collaborator = collaboratorRepository.findByBoardIdAndUserEmail(boardId, collaboratorEmail);
         return collaborator != null;
     }
 
     public Collaborator findCollaboratorByUserIdAndBoardId(String userId, String boardId) {
         // ค้นหา collaborator ที่ตรงกับ userId และ boardId
-        return collaboratorRepository.findByBoard_BoardId(boardId).stream()
-                .filter(collab -> collab.getUser().getUserListId().equals(userId))
-                .findFirst()
-                .orElse(null); // คืนค่า null ถ้าไม่พบ
+        return collaboratorRepository.findByBoard_BoardId(boardId).stream().filter(collab -> collab.getUser().getUserListId().equals(userId)).findFirst().orElse(null); // คืนค่า null ถ้าไม่พบ
     }
 
     public Collaborator updateCollaborator(PatchCollaboratorDTO patchCollaboratorDTO) {
@@ -155,6 +164,14 @@ public class CollaboratorService {
         }
 
         throw new ItemNotFoundException("Collaborator not found !!");
+    }
+
+    public List<Collaborator> getCollaboratorWithBoardIdAndUserId(String boardId, String userId) {
+        List<Collaborator> collaborators = collaboratorRepository.findPendingCollaboratorsByUserIdAndBoardId(userId, boardId);
+        if (collaborators == null || collaborators.isEmpty()) {
+            throw new ItemNotFoundException("No active invitation found for this board.");
+        }
+        return collaborators;
     }
 }
 

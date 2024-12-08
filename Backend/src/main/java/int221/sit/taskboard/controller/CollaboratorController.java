@@ -1,15 +1,19 @@
 package int221.sit.taskboard.controller;
 
+import int221.sit.taskboard.DTO.InvitationResponse;
 import int221.sit.taskboard.DTO.boards.BoardDTO;
 import int221.sit.taskboard.DTO.collaborators.*;
 import int221.sit.taskboard.Jwt.JwtTokenUtil;
 import int221.sit.taskboard.entities.itbkk_db.Boards;
 import int221.sit.taskboard.entities.itbkk_db.Collaborator;
+import int221.sit.taskboard.entities.itbkk_db.UserList;
+import int221.sit.taskboard.entities.itbkk_shared.Users;
 import int221.sit.taskboard.exceptions.AccessDeniedException;
 import int221.sit.taskboard.exceptions.BadRequestException;
 import int221.sit.taskboard.exceptions.ConflictException;
 import int221.sit.taskboard.exceptions.ItemNotFoundException;
 import int221.sit.taskboard.repositories.task.BoardRepository;
+import int221.sit.taskboard.repositories.task.CollaboratorRepository;
 import int221.sit.taskboard.services.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -17,6 +21,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/v3/boards")
@@ -35,15 +40,13 @@ public class CollaboratorController {
     private AccessControlService accessControlService;
 
     @Autowired
-    private JwtUserDetailsService jwtUserDetailsService;
-
-    @Autowired
     private AccessRightService accessRightService;
 
     @Autowired
-    BoardRepository boardRepository;
+    private UserService userService;
 
-
+    @Autowired
+    private InvitationService invitationService;
     @GetMapping("/{board_id}/collabs")
     public ResponseEntity<CollaboratorListResponseDTO> getCollaborators(@PathVariable("board_id") String boardId,
                                                                         @RequestHeader(value = "Authorization", required = false) String token) {
@@ -161,7 +164,8 @@ public class CollaboratorController {
                 updatedCollaborator.getUser().getName(),
                 updatedCollaborator.getUser().getEmail(),
                 updatedCollaborator.getAccessRight(),
-                updatedCollaborator.getAddedOn()
+                updatedCollaborator.getAddedOn(),
+                updatedCollaborator.getStatus()
         );
 
         return ResponseEntity.ok(responseDTO);
@@ -205,4 +209,79 @@ public class CollaboratorController {
         }
     }
 
+    @GetMapping("/{boardId}/collabs/invitations")
+    public ResponseEntity<?> getInvitationPage(@PathVariable String boardId, @RequestHeader("Authorization") String token) {
+        // ตรวจสอบ token และดึง userId
+        String access_token = (token != null && !token.isEmpty()) ? token.substring(7) : null;
+        String userId = (access_token != null) ? jwtTokenUtil.getUserIdFromToken(access_token) : null;
+        if (userId == null) {
+            // ถ้าไม่พบ userId จาก token
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Authorization token is missing or invalid.");
+        }
+
+        // ค้นหาคำเชิญที่มีสถานะ PENDING สำหรับ userId และ boardId ที่ระบุ
+        List<Collaborator> collaborators = collaboratorService.getCollaboratorWithBoardIdAndUserId(boardId, userId);
+
+        if (collaborators.isEmpty()) {
+            // ถ้าไม่พบคำเชิญในบอร์ดนี้สำหรับ user
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Sorry, we couldn't find your active invitation to this board.");
+        }
+
+        Collaborator collaborator = collaborators.get(0); // เนื่องจากเราใช้การค้นหาหนึ่งคำเชิญ
+
+        // ตรวจสอบสถานะของคำเชิญ
+        if (collaborator.getStatus() != Collaborator.Status.PENDING) {
+            // ถ้าสถานะไม่เป็น PENDING
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("This invitation has already been accepted or declined.");
+        }
+
+        // ค้นหาผู้ที่ส่งคำเชิญ (board owner)
+        String inviterId = collaborator.getBoard().getOwnerId();
+        Optional<Users> inviterOptional = userService.findById(inviterId);
+
+        if (inviterOptional.isEmpty()) {
+            // ถ้าหากไม่พบผู้ส่งคำเชิญ
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Inviter not found.");
+        }
+
+        Users inviter = inviterOptional.get();
+        String inviterName = inviter.getUsername();
+        String accessRight = collaborator.getAccessRight().toString(); // สิทธิ์ที่ถูกมอบให้
+        String boardName = collaborator.getBoard().getBoardName(); // ชื่อบอร์ด
+
+        // สร้างข้อความเชิญ
+        String invitationMessage = inviterName + " has invited you to collaborate with "
+                + accessRight + " access right on " + boardName + " board.";
+
+        // ส่งข้อความเชิญพร้อมปุ่ม Accept และ Decline
+        return ResponseEntity.ok(new InvitationResponse(invitationMessage));
+    }
+
+    @PostMapping("/{boardId}/collabs/invitations/accept")
+    public ResponseEntity<?> acceptInvitation(@PathVariable String boardId, @RequestHeader("Authorization") String token) {
+        // ตรวจสอบ token และดึง userId
+        String access_token = (token != null && !token.isEmpty()) ? token.substring(7) : null;
+        String userId = (access_token != null) ? jwtTokenUtil.getUserIdFromToken(access_token) : null;
+
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Authorization token is missing or invalid.");
+        }
+
+        // ตอบรับคำเชิญ
+        return invitationService.acceptInvitation(boardId, userId);
+    }
+
+    @PostMapping("/{boardId}/collabs/invitations/decline")
+    public ResponseEntity<?> declineInvitation(@PathVariable String boardId, @RequestHeader("Authorization") String token) {
+        // ตรวจสอบ token และดึง userId
+        String access_token = (token != null && !token.isEmpty()) ? token.substring(7) : null;
+        String userId = (access_token != null) ? jwtTokenUtil.getUserIdFromToken(access_token) : null;
+
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Authorization token is missing or invalid.");
+        }
+
+        // ปฏิเสธคำเชิญ
+        return invitationService.declineInvitation(boardId, userId);
+    }
 }

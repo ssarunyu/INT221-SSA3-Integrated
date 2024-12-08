@@ -128,6 +128,7 @@ CREATE TABLE IF NOT EXISTS `itbkk_db`.`collaborators` (
   `userId` CHAR(36) NOT NULL,
   `access_right` ENUM('READ', 'WRITE') NOT NULL DEFAULT 'READ',
   `added_on` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `status` ENUM('PENDING', 'ACCEPTED', 'DECLINED') NOT NULL,
   PRIMARY KEY (`collabId`),
   INDEX `fk_collaborators_boards_idx` (`boardId` ASC),
   INDEX `fk_collaborators_users_idx` (`userId` ASC),
