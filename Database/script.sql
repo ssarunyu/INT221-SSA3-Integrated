@@ -4,7 +4,7 @@
 -- MySQL Workbench Forward Engineering
 
 -- Grant Privileges to 'dev1'
-GRANT ALL PRIVILEGES ON *.* TO 'dev1'@'%';
+-- GRANT ALL PRIVILEGES ON *.* TO 'dev1'@'%';
 
 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0;
 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;
@@ -126,9 +126,9 @@ CREATE TABLE IF NOT EXISTS `itbkk_db`.`collaborators` (
   `collabId` INT NOT NULL auto_increment,
   `boardId` VARCHAR(10) NOT NULL,
   `userId` CHAR(36) NOT NULL,
-  `access_right` ENUM('READ', 'WRITE') NOT NULL DEFAULT 'READ',
+  `access_right` ENUM('READ', 'WRITE', 'PENDING') NOT NULL DEFAULT 'PENDING',
   `added_on` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `status` ENUM('PENDING', 'ACCEPTED', 'DECLINED') NOT NULL,
+  `status` ENUM('PENDING_INVITE', 'ACCEPTED', 'DECLINED', 'ACTIVE') NOT NULL,
   PRIMARY KEY (`collabId`),
   INDEX `fk_collaborators_boards_idx` (`boardId` ASC),
   INDEX `fk_collaborators_users_idx` (`userId` ASC),
