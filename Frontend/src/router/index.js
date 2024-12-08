@@ -16,6 +16,7 @@ import { hasPermission } from "@/utils/permission"
 // Lib
 import { selectToken } from '@/lib/selectToken'
 import CollabView from '@/views/CollabView.vue'
+import InvitationView from '@/views/InvitationView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -78,6 +79,11 @@ const router = createRouter({
       component: EditStatusPopup,
       beforeEnter: checkBoardAccess,
     },
+    {
+      path: '/board/:boardId/collab/invitations',
+      name: 'InvitationView',
+      component: InvitationView,
+    }
   ],
 })
 

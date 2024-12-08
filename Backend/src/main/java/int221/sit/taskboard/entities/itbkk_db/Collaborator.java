@@ -44,7 +44,7 @@ public class Collaborator {
     private Status status;
 
     public enum Status {
-        PENDING,
+        PENDING_INVITE,
         ACCEPTED,
         DECLINED,
         ACTIVE

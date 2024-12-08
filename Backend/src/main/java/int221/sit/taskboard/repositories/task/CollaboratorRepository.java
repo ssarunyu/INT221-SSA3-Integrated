@@ -28,10 +28,10 @@ public interface CollaboratorRepository extends JpaRepository<Collaborator, Stri
     @Query("SELECT c FROM Collaborator c WHERE c.user = :user AND c.board.boardId = :boardId")
     boolean existsByUserAndBoard(UserList user, Boards board);
 
-    @Query("SELECT c FROM Collaborator c WHERE c.user.userListId = :userId AND c.board.boardId = :boardId AND c.status = 'PENDING'")
+    @Query("SELECT c FROM Collaborator c WHERE c.user.userListId = :userId AND c.board.boardId = :boardId AND c.status = 'PENDING_INVITE'")
     List<Collaborator> findPendingCollaboratorsByUserIdAndBoardId(String userId, String boardId);
 
-    @Query("SELECT c FROM Collaborator c WHERE c.user.userListId = :userId AND c.board.boardId = :boardId AND c.status = 'PENDING'")
+    @Query("SELECT c FROM Collaborator c WHERE c.user.userListId = :userId AND c.board.boardId = :boardId AND c.status = 'PENDING_INVITE'")
     Collaborator findByUserAndBoardAndStatus(@Param("userId") String userId, @Param("boardId") String boardId);
 
 }

@@ -121,6 +121,7 @@ public class BoardService {
         // ดึงบอร์ดที่ผู้ร่วมงานมีสิทธิ์เข้าถึง
         List<Collaborator> collaborators = collaboratorRepository.findAllByUser_UserListId(userId);
         List<BoardDTO> collabBoards = collaborators.stream()
+                .filter(collaborator -> !collaborator.getStatus().equals(Collaborator.Status.PENDING_INVITE))
                 .map(collaborator -> convertToDTO(collaborator.getBoard(), collaborator.getAccessRight().name()))
                 .collect(Collectors.toList());
 

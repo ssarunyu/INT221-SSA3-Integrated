@@ -109,7 +109,7 @@ public class CollaboratorService {
         collaborator.setBoard(board);
         collaborator.setUser(user);
         collaborator.setAccessRight(accessRightEnum);
-        collaborator.setStatus(Collaborator.Status.PENDING);
+        collaborator.setStatus(Collaborator.Status.PENDING_INVITE);
         collaborator.setAddedOn(ZonedDateTime.now());
 
         // บันทึกผู้ร่วมงานในฐานข้อมูล

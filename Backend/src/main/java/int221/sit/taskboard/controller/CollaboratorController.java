@@ -230,7 +230,7 @@ public class CollaboratorController {
         Collaborator collaborator = collaborators.get(0); // เนื่องจากเราใช้การค้นหาหนึ่งคำเชิญ
 
         // ตรวจสอบสถานะของคำเชิญ
-        if (collaborator.getStatus() != Collaborator.Status.PENDING) {
+        if (collaborator.getStatus() != Collaborator.Status.PENDING_INVITE) {
             // ถ้าสถานะไม่เป็น PENDING
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("This invitation has already been accepted or declined.");
         }
