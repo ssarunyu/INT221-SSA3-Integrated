@@ -72,12 +72,12 @@ public class EmailService {
             Access Right: %s
 
             Please click the link below to accept the invitation:
-            %s/%s/board/%s/collab/invitations
+            %s/board/%s/collabs/invitations
 
             Best regards,
             ITBKK SSA3 Team
             """, user.getName(), board.getBoardName(), accessRight,
-                appUrl, teamCode, board.getBoardId());
+                appUrl, board.getBoardId(), teamCode);
 
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom("itbkk.ssa3@gmail.com");

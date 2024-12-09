@@ -80,7 +80,7 @@ const router = createRouter({
       beforeEnter: checkBoardAccess,
     },
     {
-      path: '/board/:boardId/collab/invitations',
+      path: '/board/:boardId/collabs/invitations',
       name: 'InvitationView',
       component: InvitationView,
     }
@@ -97,7 +97,7 @@ async function checkBoardAccess(to, from, next) {
     const responseBoardDetail = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${boardId}`);
     const responseBoardCollab = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${boardId}/collabs`)
 
-    const allowRoute = ['Home', 'StatusView', 'TaskDetail'];
+    const allowRoute = ['Home', 'StatusView', 'TaskDetail', 'Collab'];
 
     // Authenticated user with token
     if (token && userPayload) {
