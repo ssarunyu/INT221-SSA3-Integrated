@@ -12,11 +12,11 @@
   import { useRoute } from "vue-router"
   import Toast from "@/components/Toast.vue"
   import { styleStatus } from "@/lib/styleStatus"
-  import UserInfoPopup from "@/components/UserInfoPopup.vue"
 
   // Components
   import DeletePopup from "@/components/DeletePopup.vue"
   import VisibilityBoardPopup from "@/components/VisibilityBoardPopup.vue"
+import Navbar from "@/components/Navbar.vue"
 
   const route = useRoute()
 
@@ -248,25 +248,6 @@
   const isOwner = ref(route.meta.isOwner)
   console.log("is owner on homeview", isOwner.value)
 
-  const showUserInfoPopup = ref(false)
-
-  const openUserInfoPopup = () => {
-    if(userAuthItem.name !== 'Unauthenticate user') {
-      showUserInfoPopup.value = true
-    } else {
-      showUserInfoPopup.value = false
-    }
-  }
-
-  const closeUserInfoPopup = () => {
-    showUserInfoPopup.value = false
-  }
-
-  const handleLogout = () => {
-    localStorage.removeItem("payload")
-    router.push("/login")
-  }
-
   const canEditBoard = computed(() => {
     // owner, write access can CRUD in board
     return (
@@ -295,27 +276,10 @@
   />
   <div class="w-full min-h-screen bg-gradient-to-r from-[#ffffff] to-[#bbe6ff]">
     <!-- Nav -->
-    <div
-      class="flex items-center justify-between p-5 bg-gradient-to-r from-[#4195CC] to-[#155a88] text-white rounded-b-lg shadow-lg"
-    >
-      <h1
-        class="text-3xl font-bold transition-transform cursor-pointer hover:scale-105"
-        @click="router.push({ name: 'Board' })"
-      >
-        ITBKK-SSA3 Taskboard
-      </h1>
-      <div class="flex items-center gap-4">
-        <span class="text-sm text-right">
-          <div class="font-semibold">{{ userAuthItem.name }}</div>
-          <div>{{ userAuthItem.email }}</div>
-        </span>
-        <img
-          src="@/assets/profile-user.svg"
-          alt="User Profile"
-          class="w-12 h-12 border-2 border-white rounded-full cursor-pointer hover:bg-[#17415e] transition-transform hover:scale-105"
-          @click="openUserInfoPopup"
-        />
-      </div>
+    <Navbar />
+    <!-- Board name -->
+    <div class="flex justify-center items-center bg-white my-5">
+      <h1 v-if="boardDetail" class="text-3xl font-bold p-5 text-[#63BAC4]">{{ boardDetail.boardName }}</h1>
     </div>
     <div class="flex flex-col px-5 space-y-4">
       <!-- Filter -->
@@ -339,17 +303,17 @@
                 </div>
             </div> -->
       <!-- Status Page button and Toggle visibility button on the same line -->
-      <div class="flex items-center justify-end px-20">
+      <div class="flex items-center justify-center">
         <!-- Collab manage -->
         <button
-          class="itbkk-manage-collaborator px-5 py-3 rounded-b-lg cursor-pointer itbkk-manage-status duration-300 bg-[#63BAC4] hover:bg-[#5cadb6] text-white transition-transform hover:scale-95"
+          class="itbkk-manage-collaborator px-5 py-3 rounded-lg cursor-pointer itbkk-manage-status duration-300 bg-[#63BAC4] hover:bg-[#5cadb6] text-white transition-transform hover:scale-95"
           @click="router.push({ name: 'Collab' })"
         >
           <p>Manage Collaborator</p>
         </button>
         <!-- Status Setting Button -->
         <div
-          class="px-5 py-3 rounded-b-lg cursor-pointer itbkk-manage-status duration-300 bg-[#63BAC4] hover:bg-[#5cadb6] text-white transition-transform hover:scale-95 mx-5"
+          class="px-5 py-3 rounded-lg cursor-pointer itbkk-manage-status duration-300 bg-[#63BAC4] hover:bg-[#5cadb6] text-white transition-transform hover:scale-95 mx-5"
           @click="router.push({ name: 'StatusView' })"
         >
           Status Setting
@@ -358,7 +322,7 @@
         <!-- Toggle visibility button -->
         <div
           v-if="boardDetail"
-          class="relative flex items-center space-x-2 bg-[#63BAC4] px-5 py-3 rounded-b-lg duration-300 transition-transform hover:scale-95 text-white"
+          class="relative flex items-center space-x-2 bg-[#63BAC4] px-5 py-3 rounded-lg duration-300 transition-transform hover:scale-95 text-white"
         >
           <button
             class="w-12 h-6 transition duration-200 bg-gray-300 rounded-full cursor-pointer itbkk-board-visibility disabled disabled:cursor-not-allowed"
@@ -396,7 +360,7 @@
       <div class="flex flex-col items-center justify-center w-full space-y-5">
         <button
           @click="router.push({ name: 'AddTask' })"
-          class="w-1/2 p-2 duration-300 rounded-lg cursor-pointer itbkk-button-add disabled disabled:cursor-not-allowed bg-gray-300 text-[#17415e] hover:bg-[#3b7fb3] hover:text-white shadow-inner"
+          class="w-1/2 p-2 duration-300 rounded-lg cursor-pointer itbkk-button-add disabled disabled:cursor-not-allowed text-white bg-[#63BAC4] hover:bg-[#39a3b1] hover:text-white shadow-inner"
           :disabled="!canEditBoard"
         >
           + Add New Task
@@ -493,19 +457,12 @@
         </div>
         <div
           v-else
-          class="w-3/4 px-20 py-6 text-center text-gray-500 border-gray-500 rounded-lg bg-gray-300/30"
+          class="w-3/4 flex justify-center items-center p-6 mb-4 border border-gray-300 rounded-lg shadow-sm bg-gray-200/50"
         >
-          No Task
+          <p class="text-gray-500">No Task</p>
         </div>
       </div>
     </div>
-
-    <!-- User Info Popup -->
-    <UserInfoPopup
-      v-if="showUserInfoPopup"
-      @close="closeUserInfoPopup"
-      @logout="handleLogout"
-    />
   </div>
 </template>
 

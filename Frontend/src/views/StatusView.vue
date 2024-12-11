@@ -8,13 +8,7 @@
   // Components
   import DeleteStatusPopup from "@/components/DeleteStatusPopup.vue"
   import TransferDeleteStatusPopup from "@/components/TransferDeleteStatusPopup.vue"
-
-  // Payload
-  let userAuthItem = JSON.parse(localStorage.getItem("payload"))
-  // This is default for unauth kub
-  if(userAuthItem === null || userAuthItem === undefined) {
-    userAuthItem = {name: 'Unauthenticate user'}
-  }
+  import Navbar from "@/components/Navbar.vue"
 
   const route = useRoute()
   
@@ -115,34 +109,9 @@
     console.log(canEditStatus.value)
     // userAccessRight.value = boardDetail.value?.accessRight || ""
   })
-
-  const showUserInfoPopup = ref(false)
-
-  const openUserInfoPopup = () => {
-    if(userAuthItem.name !== 'Unauthenticate user') {
-      showUserInfoPopup.value = true
-    } else {
-      showUserInfoPopup.value = false
-    }
-  }
-
-  const closeUserInfoPopup = () => {
-    showUserInfoPopup.value = false
-  }
-
-  const handleLogout = () => {
-    localStorage.removeItem("payload")
-    router.push("/login")
-  }
 </script>
 <template>
   <router-view></router-view>
-  <!-- User Info Popup -->
-  <UserInfoPopup
-    v-if="showUserInfoPopup"
-    @close="closeUserInfoPopup"
-    @logout="handleLogout"
-  />
   <DeleteStatusPopup
     v-if="normalDeleteStatusShow"
     :deleteItem="deleteTarget"
@@ -159,41 +128,29 @@
   />
   <div class="w-full min-h-screen bg-gradient-to-r from-[#ffffff] to-[#bbe6ff]">
     <!-- Nav -->
-    <div
-      class="flex items-center justify-between p-5 bg-gradient-to-r from-[#4195CC] to-[#155a88] text-white rounded-b-lg shadow-lg"
-    >
-      <h1
-        class="text-3xl font-bold transition-transform cursor-pointer hover:scale-105"
-        @click="router.push({ name: 'Board' })"
-      >
-        ITBKK-SSA3 Taskboard
-      </h1>
-      <div class="flex items-center gap-4">
-        <span class="text-sm text-right">
-          <div class="font-semibold">{{ userAuthItem.name }}</div>
-          <div>{{ userAuthItem.email }}</div>
-        </span>
-        <img
-          src="@/assets/profile-user.svg"
-          alt="User Profile"
-          class="w-12 h-12 border-2 border-white rounded-full cursor-pointer hover:bg-[#17415e] transition-transform hover:scale-105"
-          @click="openUserInfoPopup"
-        />
-      </div>
-    </div>
+    <Navbar />
 
+    <!-- Back Button -->
     <div class="flex flex-col px-5 space-y-4">
-      <div class="flex items-center justify-end px-20">
-        <div
-          class="px-5 py-3 rounded-b-lg cursor-pointer itbkk-manage-status duration-300 bg-[#63BAC4] hover:bg-[#5cadb6] text-white transition-transform hover:scale-95 mx-5"
-          @click="router.push({ name: 'Home' })"
-        >
-          Main Page
-        </div>
+      <div class="flex items-center justify-start">
+        <div class="">
+        <router-link :to="{ name: 'Home' }">
+          <div
+            class="bg-[#63BAC4] text-white rounded-b-lg px-5 py-2 flex items-center space-x-2 font-mono text-xl font-bold transition-transform hover:scale-105"
+          >
+            <img
+              src="../assets/back.svg"
+              alt="back"
+              class="w-12 h-12 transition-transform hover:scale-105"
+            />
+            &nbspBoard
+          </div>
+        </router-link>
+      </div>
       </div>
       <!-- Head of table -->
       <div
-        class="flex items-center justify-between px-20 py-3 bg-[#FFE4EB] rounded-full shadow-sm border border-[#17415e] mx-20"
+        class="flex items-center justify-between px-20 py-3 bg-[#63BAC4] text-white rounded-full shadow-sm mx-20"
       >
         <p class="flex-1 text-end">Title</p>
         <p class="flex-1 text-end">Status</p>
@@ -202,7 +159,7 @@
       <div class="flex flex-col items-center justify-center w-full space-y-5">
         <button
           @click="router.push({ name: 'AddStatus' })"
-          class="w-1/2 p-2 duration-300 rounded-lg cursor-pointer itbkk-button-add disabled disabled:cursor-not-allowed bg-[#FFE4EB] text-[#17415e] hover:bg-[#3b7fb3] hover:text-white shadow-inner"
+          class="w-1/2 p-2 rounded-lg cursor-pointer itbkk-button-add disabled disabled:cursor-not-allowed duration-300 bg-[#63BAC4] hover:bg-[#5cadb6] text-white"
           :disabled="!canEditStatus"
         >
           + Add New Status
@@ -212,7 +169,7 @@
         <div
           v-for="status in statusInBoard"
           :key="status.id"
-          class="relative flex items-center justify-between w-[90%] max-w-[1400px] p-3 rounded-md shadow-md itbkk-item bg-[#FFE4EB]"
+          class="relative flex items-center justify-between w-[90%] max-w-[1400px] p-3 rounded-md shadow-md itbkk-item bg-white"
         >
           <!-- Dropdown for Edit and Delete -->
           <div class="dropdown itbkk-button-action">

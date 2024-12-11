@@ -103,8 +103,8 @@ async function checkBoardAccess(to, from, next) {
     if (token && userPayload) {
       // Else mean not owner but authen
       if (responseBoardDetail.owner.userId === userPayload.oid) {
-        to.meta.isOwner = true;
-        return next(); // Owner can access all routes
+        to.meta.isOwner = true
+        return next()
       } else {
         const findAccess = responseBoardCollab.collaborators.find(collab => collab.oid === userPayload.oid)
         console.log(findAccess)

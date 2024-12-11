@@ -153,18 +153,18 @@ watch(newCollabEmail, (newValue) => {
       <!-- Button Section -->
       <div class="flex justify-between mt-4">
         <button
-          @click="confirmAdd"
-          :disabled="disabledAdd"
-          class="px-4 py-2 font-semibold text-white transition-all bg-blue-500 rounded disabled:bg-blue-200 disabled:cursor-not-allowed itbkk-button-confirm hover:bg-blue-600"
+        @click="closeModal"
+        class="px-4 py-2 font-semibold text-gray-800 transition-all bg-gray-300 rounded itbkk-button-cancel hover:bg-gray-400"
         >
-          Add
-        </button>
-        <button
-          @click="closeModal"
-          class="px-4 py-2 font-semibold text-gray-800 transition-all bg-gray-300 rounded itbkk-button-cancel hover:bg-gray-400"
-        >
-          Cancel
-        </button>
+        Cancel
+      </button>
+      <button
+        @click="confirmAdd"
+        :disabled="disabledAdd"
+        class="px-4 py-2 font-semibold text-white transition-all bg-blue-500 rounded disabled:bg-blue-200 disabled:cursor-not-allowed itbkk-button-confirm hover:bg-blue-600"
+      >
+        Add
+      </button>
       </div>
     </div>
   </div>
