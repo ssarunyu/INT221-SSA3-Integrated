@@ -43,7 +43,8 @@ onMounted(async () => {
 const updateHandle = async () => {
   itemData.value.title = itemData.value.title ? itemData.value.title.trim() : itemData.value.title
   itemData.value.description = itemData.value.description ? itemData.value.description.trim() : null
-  console.log('task', itemData.value)
+  itemData.value.status = itemData.value.status.id
+  console.log('new task add', itemData.value)
   // Fetch to Backend
   const response = await updateData(
     `${import.meta.env.VITE_BASE_URL}/v3/boards/${route.params.boardId}/tasks`,

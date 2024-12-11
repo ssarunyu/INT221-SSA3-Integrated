@@ -96,7 +96,7 @@
       currentUser.oid
     )
     if (response && response.ok) {
-      router.push({ name: "Home" })
+      router.push({ name: 'Board' })
     } else {
       console.error("Failed to leave board")
     }
@@ -133,6 +133,7 @@
   // x is for in case future need value from child components (I already send back)
   const closeAddCollab = (x) => {
     showAddCollab.value = false
+    
   }
 </script>
 

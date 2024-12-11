@@ -122,7 +122,7 @@ async function checkBoardAccess(to, from, next) {
         }
         else {
           alert('Access denied, you do not have permission to view this page.');
-          return next({ name: 'Login' })
+          return next({ name: 'Board' })
         }
       }
     }
