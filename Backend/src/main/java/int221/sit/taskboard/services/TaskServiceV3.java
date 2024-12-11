@@ -134,6 +134,8 @@ TaskServiceV3 {
 
         if (newTaskListDto.getTitle() != null && !newTaskListDto.getTitle().isEmpty()) {
             newTaskListDto.setTitle(newTaskListDto.getTitle().trim());
+            newTaskListDto.setDescription(newTaskListDto.getDescription().trim());
+            newTaskListDto.setAssignees(newTaskListDto.getAssignees().trim());
         } else {
             throw new BadRequestException("Title must not be null");
         }
