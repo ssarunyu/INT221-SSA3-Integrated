@@ -43,7 +43,7 @@
       collabDetail.value = responseCollab.collaborators.map(collaborator => ({
       ...collaborator,
       newAccessRight: collaborator.accessRight, // Set initial accessRight
-      status: collaborator.status === "PENDING" ? "(Pending Invite)" : "",
+      status: collaborator.status === "PENDING_INVITE" ? "(Pending Invite)" : "Collaborator",
     }))
 
       // Check if current user is an owner or collaborator
@@ -59,32 +59,6 @@
 
   const alertMessage = ref("")
   const showAlert = ref(false)
-
-  // Add collaborator
-  const addCollaborator = async (collaboratorEmail, accessRight) => {
-    const response = await postData(
-      `${import.meta.env.VITE_BASE_URL}/v3/boards/${
-        route.params.boardId
-      }/collabs`,
-      { email: collaboratorEmail, accessRight }
-    )
-
-    if (response && response.ok) {
-      loadCollabDetails()
-      alertMessage.value = "Invitation sent successfully."
-      showAlert.value = true
-      setTimeout(() => {
-        showAlert.value = false
-      }, 3000)
-    } else {
-      console.error("Failed to add collaborator")
-      alertMessage.value = "Failed to send invitation. Please try again later."
-      showAlert.value = true
-      setTimeout(() => {
-        showAlert.value = false
-      }, 3000)
-    }
-  }
 
   const openRemoveModal = collaborator => {
     collabToRemove.value = collaborator.oid
@@ -155,13 +129,18 @@
       return null
     }
   }
+
+  // x is for in case future need value from child components (I already send back)
+  const closeAddCollab = (x) => {
+    showAddCollab.value = false
+  }
 </script>
 
 <template>
   <AddCollab
     v-if="showAddCollab"
-    @open="showAddCollab = false"
-    @addCollaborator="loadCollabDetails"
+    @open="showAddCollab = true"
+    @close="closeAddCollab"
   />
   <div class="w-full h-screen bg-gradient-to-r from-[#ffffff] to-[#bbe6ff]">
     <div
@@ -205,7 +184,11 @@
           <div>
             <p class="font-medium text-gray-800 itbkk-name">
               {{ collaborator.name }} 
-              <span v-if="collaborator.status" class="text-yellow-500">{{ collaborator.status }}</span>
+              <span
+              v-if="collaborator.status"
+              :class="collaborator.status === 'Collaborator' ? 'text-green-500' : 'text-yellow-500'">
+                {{ collaborator.status }}
+              </span>
             </p>
             <p class="text-gray-600">
               {{ collaborator.email }}
@@ -269,16 +252,16 @@
           </p>
           <div class="flex justify-end space-x-4">
             <button
-              class="px-4 py-2 text-white transition bg-green-500 rounded-md hover:bg-green-600"
-              @click="confirmRemove"
-            >
-              Confirm
-            </button>
-            <button
               class="px-4 py-2 text-white transition bg-red-500 rounded-md hover:bg-red-600"
               @click="closeRemoveModal"
             >
               Cancel
+            </button>
+            <button
+              class="px-4 py-2 text-white transition bg-green-500 rounded-md hover:bg-green-600"
+              @click="confirmRemove"
+            >
+              Confirm
             </button>
           </div>
         </div>

@@ -1,7 +1,7 @@
 <script setup>
   import { onMounted, ref, watch } from "vue"
   import { useRoute } from "vue-router"
-  import { postCollab, getData } from "@/lib/fetchMethod.js"
+  import { postCollab, getData, postData } from "@/lib/fetchMethod.js"
 
   const errorMessage = ref("")
   const errorTimeout = ref(null)
@@ -18,14 +18,14 @@
     errorMessage.value = ""
   }
 
-  const emit = defineEmits(["open", "addCollaborator"])
+  const emit = defineEmits(["open", "close"])
   const route = useRoute()
   const newCollabEmail = ref("")
   const newAccessRight = ref("READ")
   const collabDetail = ref([])
 
   const closeModal = () => {
-    emit("open")
+    emit('close')
   }
 
   onMounted(async () => {
@@ -36,41 +36,6 @@
     )
     collabDetail.value = [...responseCollab.collaborators]
   })
-
-  const addNewCollaborator = async () => {
-    const responseCollab = await getData(
-      `${import.meta.env.VITE_BASE_URL}/v3/boards/${
-        route.params.boardId
-      }/collabs`
-    )
-    collabDetail.value = [...responseCollab.collaborators]
-    emit("addCollaborator")
-  }
-
-  const confirmAdd = async () => {
-    const url = `${import.meta.env.VITE_BASE_URL}/v3/boards/${
-      route.params.boardId
-    }/collabs`
-    const res = await postCollab(
-      url,
-      newCollabEmail.value,
-      newAccessRight.value
-    )
-    if (res.status === 200 || res.status === 201) {
-      addNewCollaborator()
-      emit("addCollaborator")
-      closeModal()
-    } else if (res.status === 400) {
-      showError("Email address cannot be empty!")
-    } else if (res.status === 403) {
-      showError('You do not have permission to add board collaborator')
-    } else if (res.status === 409) {
-      showError("The user is already a collaborator of this board.")
-    } else {
-      console.log(res)
-        showError("There is a problem. Please try again later.")
-    }
-}
 
 const disabledAdd = ref(false)
 const payload = JSON.parse(localStorage.getItem('payload'))
@@ -87,6 +52,25 @@ const checkAlreadyCollab = () => {
 watch(newCollabEmail, (newValue) => {
   disabledAdd.value = newValue === payload.email || newValue.length > 50  || !isValidEmail(newValue) || checkAlreadyCollab()
 })
+
+  const alertMessage = ref('')
+
+  // Add collaborator
+  const addCollaborator = async (collaboratorEmail, accessRight) => {
+    const response = await postData(
+      `${import.meta.env.VITE_BASE_URL}/v3/boards/${
+        route.params.boardId
+      }/collabs`,
+      { email: collaboratorEmail, accessRight }
+    )
+
+    if (response && response.ok) {
+      const responseData = await response.json()
+      emit('close', responseData.collaborators)
+    } else {
+      console.error("Failed to add collaborator")
+    }
+  }
 </script>
 
 <template>
@@ -159,7 +143,7 @@ watch(newCollabEmail, (newValue) => {
         Cancel
       </button>
       <button
-        @click="confirmAdd"
+        @click="addCollaborator(newCollabEmail, newAccessRight)"
         :disabled="disabledAdd"
         class="px-4 py-2 font-semibold text-white transition-all bg-blue-500 rounded disabled:bg-blue-200 disabled:cursor-not-allowed itbkk-button-confirm hover:bg-blue-600"
       >

@@ -3,8 +3,7 @@
   import { ref, onMounted } from "vue"
   import { getData } from "@/lib/fetchMethod"
   import AddBoardPopup from "@/components/AddBoardPopup.vue"
-  import UserInfoPopup from "@/components/UserInfoPopup.vue"
-import Navbar from "@/components/Navbar.vue"
+  import Navbar from "@/components/Navbar.vue"
 
   const boards = ref([])
   const showAddBoardPopup = ref(false)
@@ -20,7 +19,7 @@ import Navbar from "@/components/Navbar.vue"
     try {
       boards.value = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards`)
       // Debug data type
-      console.log("board.value", typeof boards.value, boards.value)
+      console.log("board.value", boards.value)
     } catch (error) {
       console.error("Error fetching boards:", error)
     }

@@ -24,10 +24,6 @@ const fetchInvitation = async () => {
       return;
     }
 
-    if (!response.ok) {
-      throw new Error('Failed to fetch invitation');
-    }
-
     const data = await response.json();
     invitation.value = data
   } catch (error) {

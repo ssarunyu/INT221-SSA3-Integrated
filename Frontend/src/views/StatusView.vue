@@ -3,7 +3,6 @@
   import { useRoute } from "vue-router"
   import router from "@/router"
   import { ref, onMounted, computed } from "vue"
-  import UserInfoPopup from "@/components/UserInfoPopup.vue"
 
   // Components
   import DeleteStatusPopup from "@/components/DeleteStatusPopup.vue"
@@ -131,23 +130,27 @@
     <Navbar />
 
     <!-- Back Button -->
-    <div class="flex flex-col px-5 space-y-4">
+    <div class="flex flex-col space-y-4">
       <div class="flex items-center justify-start">
         <div class="">
-        <router-link :to="{ name: 'Home' }">
-          <div
-            class="bg-[#63BAC4] text-white rounded-b-lg px-5 py-2 flex items-center space-x-2 font-mono text-xl font-bold transition-transform hover:scale-105"
-          >
-            <img
-              src="../assets/back.svg"
-              alt="back"
-              class="w-12 h-12 transition-transform hover:scale-105"
-            />
-            &nbspBoard
-          </div>
-        </router-link>
+          <router-link :to="{ name: 'Home' }">
+            <div
+              class="bg-[#63BAC4] text-white rounded-b-lg px-5 py-2 flex items-center space-x-2 font-mono text-xl font-bold transition-transform hover:scale-105"
+            >
+              <img
+                src="../assets/back.svg"
+                alt="back"
+                class="w-12 h-12 transition-transform hover:scale-105"
+              />
+              &nbspBoard
+            </div>
+          </router-link>
+        </div>
       </div>
-      </div>
+    <!-- Board name -->
+    <div class="flex justify-center items-center bg-white my-5">
+      <h1 v-if="boardDetail" class="text-3xl font-bold p-5 text-[#63BAC4]">{{ boardDetail.boardName }}</h1>
+    </div>
       <!-- Head of table -->
       <div
         class="flex items-center justify-between px-20 py-3 bg-[#63BAC4] text-white rounded-full shadow-sm mx-20"
