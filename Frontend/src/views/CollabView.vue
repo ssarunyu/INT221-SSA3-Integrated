@@ -181,18 +181,23 @@
           :key="collaborator.email"
           class="flex items-center justify-between p-4 mb-4 bg-white border border-gray-300 rounded-lg shadow-sm itbkk-item"
         >
-          <div>
-            <p class="font-medium text-gray-800 itbkk-name">
-              {{ collaborator.name }} 
-              <span
-              v-if="collaborator.status"
-              :class="collaborator.status === 'Collaborator' ? 'text-green-500' : 'text-yellow-500'">
-                {{ collaborator.status }}
-              </span>
-            </p>
-            <p class="text-gray-600">
-              {{ collaborator.email }}
-            </p>
+          <div class="w-full flex justify-between items-center">
+            <div>
+              <p class="font-medium text-gray-800 itbkk-name">
+                {{ collaborator.name }} 
+                <span
+                v-if="collaborator.status"
+                :class="collaborator.status === 'Collaborator' ? 'text-green-500' : 'text-yellow-500'">
+                  {{ collaborator.status }}
+                </span>
+              </p>
+              <p class="text-gray-600">
+                {{ collaborator.email }}
+              </p>
+            </div>
+            <div>
+              <p>{{ collaborator.accessRight }}</p>
+            </div>
           </div>
 
           <div
