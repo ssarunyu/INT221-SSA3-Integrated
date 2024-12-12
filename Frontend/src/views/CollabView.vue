@@ -44,7 +44,6 @@
       collabDetail.value = responseCollab.collaborators.map(collaborator => ({
       ...collaborator,
       newAccessRight: collaborator.accessRight, // Set initial accessRight
-      status: collaborator.status === "PENDING_INVITE" ? "(Pending Invite)" : "Collaborator",
     }))
 
       // Check if current user is an owner or collaborator
@@ -116,16 +115,17 @@
 
   const showChangeAccess = ref(false)
   const selectedCollab = ref(null)
-  const openChangeAccess = userSelect => {
+  const openChangeAccess = async (userSelect) => {
     selectedCollab.value = userSelect
     showChangeAccess.value = true
+    await loadCollabDetails()
   }
 
-  const closeChangeAccess = newUpdate => {
-    console.log(newUpdate)
+  const closeChangeAccess = (newUpdate) => {
     showChangeAccess.value = false
     const findIndex = collabDetail.value.findIndex(x => x.oid === newUpdate.oid)
     collabDetail.value[findIndex] = newUpdate
+    collabDetail.value[findIndex].newAccessRight = newUpdate.accessRight
   }
 
   // Check invitation status
@@ -143,9 +143,9 @@
   }
 
   // x is for in case future need value from child components (I already send back)
-  const closeAddCollab = (x) => {
+  const closeAddCollab = async (x) => {
     showAddCollab.value = false
-    
+    await loadCollabDetails()
   }
 </script>
 
@@ -200,15 +200,15 @@
                 {{ collaborator.name }} 
                 <span
                 v-if="collaborator.status"
-                :class="collaborator.status === 'Collaborator' ? 'text-green-500' : 'text-yellow-500'">
-                  {{ collaborator.status }}
+                :class="collaborator.status === 'PENDING_INVITE' ? 'text-yellow-500' : 'text-green-500'">
+                  {{ collaborator.status === 'ACTIVE' ? 'Collaborator' : '(Pending Invite)' }}
                 </span>
               </p>
               <p class="text-gray-600">
                 {{ collaborator.email }}
               </p>
             </div>
-            <div>
+            <div v-if="!userIsOwner">
               <p>{{ collaborator.accessRight }}</p>
             </div>
           </div>
@@ -253,7 +253,7 @@
 
       <button
         v-if="userIsCollaborator"
-        class="px-4 py-2 text-white transition bg-yellow-500 rounded-md shadow-sm itbkk-collab-leave hover:bg-yellow-600"
+        class="px-4 py-2 text-white transition bg-red-500 rounded-md shadow-sm itbkk-collab-leave hover:bg-red-600"
         @click="leaveBoard"
       >
         Leave Board
