@@ -118,7 +118,7 @@ async function checkBoardAccess(to, from, next) {
         }
         else if (allowRoute.includes(to.name)) {
           to.meta.isOwner = false;
-          return next() // Non-owner access to allowed routes
+          return next()
         }
         else {
           alert('Access denied, you do not have permission to view this page.');
@@ -132,41 +132,35 @@ async function checkBoardAccess(to, from, next) {
       if (responseBoardDetail.visibility === 'PUBLIC') {
         to.meta.isOwner = false;
         if (allowRoute.includes(to.name)) {
-          return next(); // Allow public access to certain routes
+          return next();
         } else {
           alert('Access denied, you do not have permission to view this page.');
-          return next({ name: 'Login' }); // Redirect to login if not allowed
+          return next({ name: 'Login' });
         }
       }
     }
 
-    return next(); // Proceed if no conditions are met
+    return next();
   } catch (error) {
     console.error(error);
     alert('An error occurred while checking board access.');
-    return next(); // Proceed to next route despite error
+    return next();
   }
 }
 
 // Navigation Guard for authentication and token management
-// router.beforeEach(async (to, from, next) => {
-  // const authStore = useAuthStore()
-  // const token = JSON.parse(localStorage.getItem('token'))
-  // const payload = JSON.parse(localStorage.getItem('payload'))
+router.beforeEach(async (to, from, next) => {
 
-  // if (!token || !payload) {
-  //   // ไม่มี token หรือ payload -> ส่งไปหน้าล็อกอิน
-  //   return to.name !== 'Login' ? next('/login') : next()
-  // }
+  const payload = JSON.stringify(localStorage.getItem('payload'))
 
   // ตรวจสอบสถานะ token หมดอายุ
-  // if (isTokenExpired(payload)) {
-    // console.log('Access token expired.')
+  if (isTokenExpired(payload)) {
+    console.log('Access token expired.')
     // รอจนกว่าผู้ใช้จะทำการ action ก่อนจึงจะขอ access token ใหม่
-  // }
+  }
 
-  // next()
-// })
+  next()
+})
 
 // ตัวช่วยสำหรับการจัดการ request
 export const apiRequest = async (url, options = {}) => {

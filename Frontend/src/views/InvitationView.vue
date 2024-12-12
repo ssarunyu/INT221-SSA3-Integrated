@@ -13,6 +13,10 @@ const fetchInvitation = async () => {
     const boardId = route.params.boardId;
     const token = JSON.parse(localStorage.getItem("token"))
 
+    if(!token) {
+      router.push({ name: 'Login' })
+    }
+
     const response = await fetch(`${import.meta.env.VITE_BASE_URL}/v3/boards/${boardId}/collabs/invitations`, {
       method: 'GET',
       headers: {
