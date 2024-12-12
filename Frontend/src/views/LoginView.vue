@@ -157,7 +157,7 @@
       <div class="flex items-center justify-center flex-1">
         <div class="p-2 bg-white rounded-2xl">
           <img
-            src="../assets/abyan-athif-K0U0eSAjFGU-unsplash.jpg"
+            src="https://images.unsplash.com/photo-1620590532278-c9225fc3eac6?q=80&w=2190&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
             alt="login image"
             class="object-cover h-full rounded-r-xl"
           />
