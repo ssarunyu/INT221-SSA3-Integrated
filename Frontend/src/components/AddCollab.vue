@@ -70,6 +70,13 @@ watch(newCollabEmail, (newValue) => {
     } else {
       console.error("Failed to add collaborator")
     }
+
+    if(response.status === 404) {
+      errorMessage.value = 'This user does not exist'
+    }
+    if(response.status === 409) {
+      errorMessage.value = 'The user is already the collaborator of this board'
+    }
   }
 </script>
 

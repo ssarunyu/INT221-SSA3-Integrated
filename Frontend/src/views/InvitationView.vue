@@ -12,6 +12,7 @@ const fetchInvitation = async () => {
   try {
     const boardId = route.params.boardId;
     const token = JSON.parse(localStorage.getItem("token"))
+
     const response = await fetch(`${import.meta.env.VITE_BASE_URL}/v3/boards/${boardId}/collabs/invitations`, {
       method: 'GET',
       headers: {
@@ -24,8 +25,12 @@ const fetchInvitation = async () => {
       return;
     }
 
-    const data = await response.json();
-    invitation.value = data
+    // NOTE: Need fix because when go to login it's redirect to homepage not invite page
+    if (response.status === 404) {
+      router.push({ name: 'Login' })
+    }
+
+    invitation.value = await response.json();
   } catch (error) {
     errorMessage.value = error.message || "An error occurred while fetching the invitation.";
   }

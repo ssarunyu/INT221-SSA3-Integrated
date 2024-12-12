@@ -17,6 +17,7 @@
   const showRemoveModal = ref(false)
   const showAddCollab = ref(false)
   const collabToRemove = ref("")
+  const collabToRemoveName = ref('')
   const userIsOwner = ref(false)
   const userIsCollaborator = ref(false)
   const userAuthItem = JSON.parse(localStorage.getItem("payload"))
@@ -57,11 +58,16 @@
     }
   }
 
+  const openAddCollab = () => {
+    showAddCollab.value = true
+  }
+
   const alertMessage = ref("")
   const showAlert = ref(false)
 
-  const openRemoveModal = collaborator => {
+  const openRemoveModal = (collaborator) => {
     collabToRemove.value = collaborator.oid
+    collabToRemoveName.value = collaborator.name
     showRemoveModal.value = true
   }
 
@@ -69,10 +75,7 @@
     showRemoveModal.value = false
   }
 
-  const openAddCollab = () => {
-    showAddCollab.value = true
-  }
-
+  const errorMessage = ref('')
   const confirmRemove = async () => {
     closeRemoveModal()
     const response = await deleteData(
@@ -81,6 +84,15 @@
       }/collabs`,
       collabToRemove.value
     )
+    if(response.status === 403) {
+      errorMessage.value = 'You do not have permission to remove collaborator'
+    }
+    if(response.status === 404) {
+      errorMessage.value = `${collabToRemoveName} is not a collaborator`
+    }
+    if(response.status === 500) {
+      errorMessage.value = 'There is a problem. Please try again later'
+    }
     if (response && response.ok) {
       loadCollabDetails()
     } else {
@@ -169,8 +181,8 @@
       </h1>
 
       <button
-        v-if="userIsOwner"
-        class="px-4 py-2 mb-6 text-white transition bg-green-500 rounded-lg shadow-md itbkk-collaborator-add hover:bg-green-600"
+        :disabled="!userIsOwner"
+        class="px-4 py-2 mb-6 text-white transition bg-green-500 rounded-lg shadow-md itbkk-collaborator-add hover:bg-green-600 disabled:bg-green-300 disabled:cursor-not-allowed"
         @click="openAddCollab"
       >
         Add Collaborator
@@ -253,8 +265,9 @@
       >
         <div class="w-full max-w-md p-6 bg-white rounded-lg shadow-lg">
           <h2 class="mb-4 text-lg font-bold">Remove Collaborator</h2>
+          <p v-if="errorMessage">{{ errorMessage }}</p>
           <p class="mb-6 itbkk-message">
-            Do you want to remove {{ collabToRemove?.name }} from the board?
+            Do you want to remove <strong>{{ collabToRemoveName }}</strong> from the board?
           </p>
           <div class="flex justify-end space-x-4">
             <button
