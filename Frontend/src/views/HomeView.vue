@@ -31,6 +31,8 @@ import Navbar from "@/components/Navbar.vue"
   const boardDetail = ref()
   const fetch = async () => {
     try {
+      allTasks.value = []
+      allStatuses.value = []
       // Fetch task
       const allTask = await getData(
         `${import.meta.env.VITE_BASE_URL}/v3/boards/${
@@ -66,6 +68,15 @@ import Navbar from "@/components/Navbar.vue"
       }
     }
   }
+
+  watch(
+    () => route.path,
+    async () => {
+      if (route.name === "Home") {
+        await fetch()
+      }
+    }
+  )
 
   watch(allTasks.value, newItems => {
     newItems.forEach(item => {

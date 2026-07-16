@@ -22,7 +22,7 @@ public class TaskList {
     @Column(name = "taskTitle", nullable = false)
     private String title;
 
-    @Size(max = 100, message = "description size must be between 0 and 500.")
+    @Size(max = 500, message = "description size must be between 0 and 500.")
     @Column(name = "taskDescription", nullable = false)
     private String description;
 

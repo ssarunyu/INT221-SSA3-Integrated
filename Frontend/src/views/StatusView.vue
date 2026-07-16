@@ -2,7 +2,7 @@
   import { getData } from "@/lib/fetchMethod"
   import { useRoute } from "vue-router"
   import router from "@/router"
-  import { ref, onMounted, computed } from "vue"
+  import { ref, onMounted, computed, watch } from "vue"
 
   // Components
   import DeleteStatusPopup from "@/components/DeleteStatusPopup.vue"
@@ -102,6 +102,15 @@
     )
     statusInBoard.value.splice(findStatusIndex, 1)
   }
+
+  watch(
+    () => route.path,
+    async () => {
+      if (route.name === "StatusView") {
+        await fetchStatuses()
+      }
+    }
+  )
 
   onMounted(async () => {
     await fetchStatuses()
