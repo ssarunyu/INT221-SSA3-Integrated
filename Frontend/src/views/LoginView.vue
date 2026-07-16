@@ -26,7 +26,7 @@
     }
 
     try {
-      const res = await postLogin(import.meta.env.VITE_AUTH_URL, user.value)
+      const res = await postLogin(`${import.meta.env.VITE_BASE_URL}/login`, user.value)
       if (res.ok) {
         router.push({ name: "Board" })
       } else {
@@ -47,98 +47,100 @@
 
 <template>
   <div
-    class="flex items-center justify-center h-screen bg-gradient-to-br from-blue-200 to-teal-100"
+    class="flex items-center justify-center min-h-screen bg-gradient-to-tr from-ocean-900 via-ocean-800 to-ocean-600 font-outfit"
   >
-    <!-- Main Container -->
+    <!-- Main Container with Glassmorphism -->
     <div
-      class="flex w-full max-w-5xl overflow-hidden bg-white shadow-lg rounded-3xl"
+      class="flex w-full max-w-4xl overflow-hidden bg-white/95 backdrop-blur-md shadow-2xl rounded-3xl border border-white/20 mx-4 transition-all duration-500"
     >
       <!-- Left Section: Login Form -->
       <div
         class="flex flex-col items-center justify-center flex-1 p-10 bg-white"
       >
-        <h2 class="mb-2 text-3xl font-bold text-gray-800">LOGIN</h2>
-        <p class="mb-8 text-gray-500">
-          Welcome to Kradan Kanban of SSA3 group.
+        <div class="flex items-center space-x-2 mb-2">
+          <svg class="w-8 h-8 text-ocean-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+          <span class="text-2xl font-black tracking-wider text-ocean-900">ITBKK KANBAN</span>
+        </div>
+        <h2 class="mb-1 text-2xl font-bold text-gray-800">Welcome Back</h2>
+        <p class="mb-8 text-sm text-gray-400">
+          Sign in to access your task board
         </p>
+
         <!-- Username Input -->
         <div class="w-full mb-4">
-          <label
-            for="username"
-            class="flex items-center p-2 mb-2 bg-gray-100 rounded-md"
-          >
+          <label for="username" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+            Username
+          </label>
+          <div class="flex items-center p-3 bg-ocean-50/50 border border-ocean-100 hover:border-ocean-300 focus-within:border-ocean-500 focus-within:ring-2 focus-within:ring-ocean-100 rounded-xl transition-all duration-300">
             <img
               src="@/assets/user.svg"
-              alt="padlock"
-              class="h-5 w-5 text-gray-400 p-0.5 opacity-70"
+              alt="user icon"
+              class="h-5 w-5 text-ocean-600 p-0.5 opacity-80 mr-2"
             />
             <input
               v-model="username"
               id="username"
               type="text"
-              class="flex-1 bg-transparent outline-none itbkk-username"
-              placeholder="Username"
+              class="flex-1 bg-transparent outline-none text-gray-700 placeholder-gray-400 itbkk-username"
+              placeholder="Enter your username"
               required
               maxlength="50"
             />
-          </label>
+          </div>
         </div>
 
         <!-- Password Input -->
-        <div class="relative w-full mb-4">
-          <label
-            for="password"
-            class="flex items-center p-2 mb-2 bg-gray-100 rounded-md itbkk-password"
-          >
-            <!-- Key Icon -->
+        <div class="relative w-full mb-6">
+          <label for="password" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+            Password
+          </label>
+          <div class="flex items-center p-3 bg-ocean-50/50 border border-ocean-100 hover:border-ocean-300 focus-within:border-ocean-500 focus-within:ring-2 focus-within:ring-ocean-100 rounded-xl transition-all duration-300 itbkk-password">
             <img
               src="@/assets/padlock.svg"
-              alt="padlock"
-              class="h-5 w-5 text-gray-400 p-0.5 opacity-70"
+              alt="padlock icon"
+              class="h-5 w-5 text-ocean-600 p-0.5 opacity-80 mr-2"
             />
-            <!-- Password Input -->
             <input
               :type="showPassword ? 'text' : 'password'"
               v-model="password"
               id="password"
-              class="flex-1 bg-transparent outline-none"
-              placeholder="Password"
+              class="flex-1 bg-transparent outline-none text-gray-700 placeholder-gray-400"
+              placeholder="Enter your password"
               required
               maxlength="14"
             />
-            <!-- Eye Icon for Toggling Visibility -->
             <button
               type="button"
               @click="togglePasswordVisibility"
-              class="absolute right-3"
+              class="text-gray-400 hover:text-ocean-600 transition-colors"
             >
-              <!-- show password -->
               <img
                 v-if="showPassword"
                 src="@/assets/eye-alt.svg"
-                alt="padlock"
-                class="h-5 w-5 text-gray-400 p-0.5 opacity-70"
+                alt="show password"
+                class="h-5 w-5 opacity-80"
               />
-              <!-- blind password -->
               <img
                 v-else
                 src="@/assets/eye-slash-alt.svg"
-                alt="padlock"
-                class="h-5 w-5 text-gray-400 p-0.5 opacity-70"
+                alt="hide password"
+                class="h-5 w-5 opacity-80"
               />
             </button>
-          </label>
+          </div>
           <!-- Error Message Box -->
           <div
             v-if="errorMessage"
-            class="relative p-2.5 my-3 text-red-800 bg-red-100 border border-red-300 rounded-lg"
+            class="relative p-3 mt-4 text-sm text-red-800 bg-red-50 border border-red-200 rounded-xl flex items-center justify-between animate-fade-in"
           >
-            {{ errorMessage }}
+            <span class="flex-1 mr-6">{{ errorMessage }}</span>
             <button
               @click="closeErrorBox"
-              class="absolute p-0 transform -translate-y-1/2 border-none cursor-pointer top-1/2 right-2 bg-none"
+              class="text-red-500 hover:text-red-700 transition-colors"
             >
-              <img src="@/assets/close.svg" alt="close" class="w-4 h-4" />
+              <img src="@/assets/close.svg" alt="close" class="w-3 h-3" />
             </button>
           </div>
         </div>
@@ -147,20 +149,34 @@
         <button
           @click="userLogin"
           :disabled="!username || !password"
-          class="w-full py-2 font-bold text-white rounded-md itbkk-button-signin bg-sky-600 hover:bg-sky-700 disabled:bg-sky-200"
+          class="w-full py-3 font-bold text-white rounded-xl itbkk-button-signin bg-ocean-600 hover:bg-ocean-700 disabled:bg-ocean-200 disabled:cursor-not-allowed shadow-md hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0"
         >
-          Login
+          Sign In
         </button>
       </div>
 
-      <!-- Right Section: Image -->
-      <div class="flex items-center justify-center flex-1">
-        <div class="p-2 bg-white rounded-2xl">
-          <img
-            src="https://images.unsplash.com/photo-1620590532278-c9225fc3eac6?q=80&w=2190&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
-            alt="login image"
-            class="object-cover h-full rounded-r-xl"
-          />
+      <!-- Right Section: Ocean Background Panel -->
+      <div class="hidden md:flex flex-col justify-between p-12 bg-gradient-to-br from-ocean-600 to-ocean-800 text-white w-1/2 relative overflow-hidden">
+        <!-- Abstract wave background decor -->
+        <div class="absolute inset-0 opacity-10 pointer-events-none">
+          <svg class="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <path d="M0,50 C30,40 70,60 100,50 L100,100 L0,100 Z" fill="white"></path>
+          </svg>
+        </div>
+        <div class="relative z-10">
+          <div class="bg-white/10 backdrop-blur-md px-3 py-1 rounded-full text-xs font-semibold tracking-wider inline-block mb-6 border border-white/15">
+            SSA3 INTEGRATED PROJECT
+          </div>
+          <h3 class="text-4xl font-extrabold leading-tight mb-4">
+            Manage your project tasks beautifully.
+          </h3>
+          <p class="text-ocean-100 text-sm leading-relaxed">
+            Collaborate seamlessly with team members, track stages of development, and maintain full transparency over project goals.
+          </p>
+        </div>
+        <div class="relative z-10 flex items-center justify-between text-xs text-ocean-200 border-t border-white/10 pt-6">
+          <span>Local Portfolio Demonstration</span>
+          <span>Version 3.0</span>
         </div>
       </div>
     </div>

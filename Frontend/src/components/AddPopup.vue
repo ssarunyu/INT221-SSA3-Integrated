@@ -1,8 +1,10 @@
 <script setup>
-import { onMounted, ref, defineEmits, watch } from 'vue';
+import { onMounted, ref, defineEmits, watch, computed } from 'vue';
 import { getData, postData } from '@/lib/fetchMethod';
 import router from '@/router';
 import { useRoute } from 'vue-router';
+import AppModal from "./AppModal.vue";
+import StatusBadge from "./StatusBadge.vue";
 
 // For send data back to parent
 const emit = defineEmits(['taskAdded'])
@@ -15,6 +17,12 @@ const addAssignees = ref('');
 const addStatus = ref('');
 
 const allStatus = ref([]);
+const isTouched = ref(false);
+const showErrors = ref(false);
+
+const selectedStatus = computed(() => {
+  return allStatus.value.find(s => s.id === addStatus.value) || null
+});
 
 const fetchStatus = async () => {
   const response = await getData(`${import.meta.env.VITE_BASE_URL}/v3/boards/${route.params.boardId}/statuses`);
@@ -40,6 +48,10 @@ onMounted(async () => {
 });
 
 const confirmHandle = async () => {
+  showErrors.value = true;
+  if (!addTitle.value || !addTitle.value.trim()) {
+    return;
+  }
   const newTask = {
     title: addTitle.value ? addTitle.value.trim() : null,
     description: addDescription.value ? addDescription.value.trim() : null,
@@ -65,6 +77,8 @@ const resetForm = () => {
   addDescription.value = '';
   addAssignees.value = '';
   addStatus.value = '';
+  isTouched.value = false;
+  showErrors.value = false;
 };
 
 const closeHandle = () => {
@@ -74,48 +88,73 @@ const closeHandle = () => {
 </script>
 
 <template>
-  <div class="fixed inset-0 z-10 overflow-y-auto">
-    <div class="flex items-center justify-center h-screen">
-      <!-- Overlay -->
-      <div class="fixed inset-0 bg-gray-500 bg-opacity-75 backdrop-blur"></div>
-      <!-- Popup -->
-      <div class="itbkk-modal-task relative bg-white rounded-lg shadow-xl w-[70%]">
-        <div class="flex flex-col p-5">
-          <form class="space-y-5" novalidate>
-            <h2 class="mb-4 text-2xl font-bold">Add Task</h2>
-            <hr>
-            <div class="flex flex-col">
-              <p class="font-semibold">Title</p>
-              <input v-model="addTitle" class="p-2 border border-black rounded itbkk-title peer invalid:border-red-500 focus:outline-none" type="text" required>
-              <p class="hidden text-sm text-red-600 peer-invalid:block">This field is required</p>
-            </div>
-            <div class="flex flex-col">
-              <p class="font-semibold">Description</p>
-              <input v-model="addDescription" class="p-2 border border-black rounded itbkk-description focus:outline-none" type="text">
-            </div>
-            <div class="flex flex-col">
-              <p class="font-semibold">Assignees</p>
-              <input v-model="addAssignees" class="p-2 border border-black rounded itbkk-assignees focus:outline-none" type="text">
-            </div>
-            <div class="flex items-center space-x-3">
-              <p class="font-semibold">Status</p>
-              <select v-model="addStatus" class="px-3 py-1 border border-gray-300 rounded itbkk-status">
-                <option v-for="status in allStatus" :key="status.id" :value="status.id">
-                  {{ status.name }}
-                </option>
-              </select>
-            </div>
-          </form>
-          <div class="mt-5 space-x-5">
-            <button @click="confirmHandle" class="px-4 py-2 font-semibold text-white duration-200 bg-green-500 rounded itbkk-button-confirm hover:bg-green-600 disabled:bg-green-500 disabled:cursor-not-allowed disabled:opacity-50">
-              Save
-            </button>
-            <button @click="closeHandle" class="px-4 py-2 font-semibold text-white duration-200 bg-red-500 rounded itbkk-button-cancel hover:bg-red-600">
-              Cancel
-            </button>
-          </div>
+  <AppModal title="Add Task" size="lg" @close="closeHandle">
+    <div class="itbkk-modal-task space-y-6">
+      <form class="space-y-5" novalidate @submit.prevent="confirmHandle">
+        <div class="flex flex-col">
+          <label class="block text-xs font-bold text-[var(--color-text-muted)] uppercase tracking-wider mb-1.5">Title</label>
+          <input 
+            v-model="addTitle" 
+            @input="isTouched = true"
+            class="itbkk-title w-full px-4 py-2.5 bg-[var(--color-surface-muted)] border rounded-xl text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] placeholder:opacity-60 focus:bg-[var(--color-surface)] focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary-soft)]/50 focus:outline-none transition-all duration-200" 
+            :class="(isTouched || showErrors) && !addTitle ? 'border-red-500' : 'border-[var(--color-border)]'"
+            type="text" 
+            required
+            maxlength="100"
+          />
+          <p v-if="(isTouched || showErrors) && !addTitle" class="text-xs text-red-600 mt-1.5 font-medium">This field is required</p>
         </div>
-      </div>
+
+        <div class="flex flex-col">
+          <label class="block text-xs font-bold text-[var(--color-text-muted)] uppercase tracking-wider mb-1.5">Description</label>
+          <textarea 
+            v-model="addDescription" 
+            class="itbkk-description w-full px-4 py-2.5 bg-[var(--color-surface-muted)] border border-[var(--color-border)] rounded-xl text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] placeholder:opacity-60 focus:bg-[var(--color-surface)] focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary-soft)]/50 focus:outline-none transition-all duration-200 h-28 resize-y" 
+            placeholder="Provide task details (optional)..."
+            maxlength="500"
+          ></textarea>
+        </div>
+
+        <div class="flex flex-col">
+          <label class="block text-xs font-bold text-[var(--color-text-muted)] uppercase tracking-wider mb-1.5">Assignees</label>
+          <input 
+            v-model="addAssignees" 
+            class="itbkk-assignees w-full px-4 py-2.5 bg-[var(--color-surface-muted)] border border-[var(--color-border)] rounded-xl text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] placeholder:opacity-60 focus:bg-[var(--color-surface)] focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary-soft)]/50 focus:outline-none transition-all duration-200" 
+            type="text"
+            placeholder="Assignee name (optional)..."
+            maxlength="45"
+          />
+        </div>
+
+        <div class="flex flex-col md:flex-row md:items-center gap-4 bg-[var(--color-surface-muted)] border border-[var(--color-border)] p-4 rounded-2xl">
+          <label class="text-sm font-semibold text-[var(--color-text)]">Task Status</label>
+          <select 
+            v-model="addStatus" 
+            class="itbkk-status px-4 py-2.5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl text-[var(--color-text)] focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary-soft)]/50 focus:outline-none transition-all duration-200 w-full md:w-48"
+          >
+            <option v-for="status in allStatus" :key="status.id" :value="status.id">
+              {{ status.name }}
+            </option>
+          </select>
+          <StatusBadge v-if="selectedStatus" :name="selectedStatus.name" :color="selectedStatus.color" compact />
+        </div>
+      </form>
     </div>
-  </div>
+
+    <template #footer>
+      <button 
+        @click="confirmHandle" 
+        :disabled="!addTitle"
+        class="itbkk-button-confirm px-5 py-2.5 text-sm font-semibold text-white bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] disabled:bg-[var(--color-primary-soft)] disabled:text-[var(--color-text-muted)]/50 disabled:cursor-not-allowed rounded-xl shadow-md hover:shadow-lg transition-all"
+      >
+        Save
+      </button>
+      <button 
+        @click="closeHandle" 
+        class="itbkk-button-cancel px-5 py-2.5 text-sm font-semibold text-[var(--color-text-muted)] bg-[var(--color-surface-muted)] border border-[var(--color-border)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-all"
+      >
+        Cancel
+      </button>
+    </template>
+  </AppModal>
 </template>

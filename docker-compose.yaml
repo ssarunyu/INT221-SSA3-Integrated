@@ -1,40 +1,94 @@
+version: '3.8'
+
 services:
   database:
     image: mysql/mysql-server:8.0
+    container_name: itbkk-database
     environment:
-      MYSQL_USER: dev1
-      MYSQL_PASSWORD: dev1
-      MYSQL_ROOT_PASSWORD: sb;,k,jk
-      MYSQL_AUTH_USER: authuser
-      MYSQL_AUTH_PASSWORD: VT4eTSRo
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: itbkk_db
+      MYSQL_USER: ${SPRING_TASK_DB_USERNAME}
+      MYSQL_PASSWORD: ${SPRING_TASK_DB_PASSWORD}
     ports:
-      - "3307:3306"
+      - "127.0.0.1:3307:3306"
     volumes:
-      - ./Database/script.sql:/docker-entrypoint-initdb.d/init.sql
+      - mysql-data:/var/lib/mysql
+      - ./Database/script.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: ["CMD", "/healthcheck.sh"]
-      interval: 2s
-      timeout: 2s
-      retries: 20
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    restart: always
+    networks:
+      - app-network
+
   backend:
-    build: ./Backend/
+    build:
+      context: ./Backend/
+      dockerfile: Dockerfile
+    container_name: itbkk-backend
+    ports:
+      - "127.0.0.1:8080:8080"
     environment:
-      mysql_url: database
+      - SPRING_PROFILES_ACTIVE=local
+      - SPRING_AUTH_DB_USERNAME=${SPRING_AUTH_DB_USERNAME}
+      - SPRING_AUTH_DB_PASSWORD=${SPRING_AUTH_DB_PASSWORD}
+      - SPRING_AUTH_DB_URL=${SPRING_AUTH_DB_URL}
+      - SPRING_TASK_DB_USERNAME=${SPRING_TASK_DB_USERNAME}
+      - SPRING_TASK_DB_PASSWORD=${SPRING_TASK_DB_PASSWORD}
+      - SPRING_TASK_DB_URL=${SPRING_TASK_DB_URL}
+      - JWT_SECRET=${JWT_SECRET}
+      - APP_URL=${APP_URL}
+      - SPRING_MAIL_USERNAME=${SPRING_MAIL_USERNAME}
+      - SPRING_MAIL_PASSWORD=${SPRING_MAIL_PASSWORD}
     depends_on:
       database:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: always
+    networks:
+      - app-network
+
   frontend:
-    build: ./Frontend/
+    build:
+      context: ./Frontend/
+      dockerfile: Dockerfile
+    container_name: itbkk-frontend
+    restart: always
+    networks:
+      - app-network
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: itbkk-mailpit
+    ports:
+      - "127.0.0.1:8025:8025"
+    restart: always
+    networks:
+      - app-network
+
   proxy:
     image: nginx:alpine
+    container_name: itbkk-proxy
     volumes:
-      - ./Proxy/default.conf:/etc/nginx/conf.d/default.conf
-      - ./Proxy/fullchain.pem:/etc/nginx/ssl/fullchain.pem
-      - ./Proxy/privkey.pem:/etc/nginx/ssl/privkey.pem
-      - ./Proxy/dhparam-2048.pem:/etc/nginx/ssl/dhparam-2048.pem
+      - ./Proxy/default.local.conf:/etc/nginx/conf.d/default.conf:ro
     ports:
       - "80:80"
-      - "443:443"
     depends_on:
       - frontend
       - backend
+    restart: always
+    networks:
+      - app-network
+
+volumes:
+  mysql-data:
+
+networks:
+  app-network:
+    driver: bridge

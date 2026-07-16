@@ -2,6 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { getData, getDataById, deleteData, transferData } from '@/lib/fetchMethod'
 import { useRoute } from 'vue-router';
+import AppModal from "./AppModal.vue";
 
 const route = useRoute()
 
@@ -37,33 +38,37 @@ const confirmHandle = async () => {
 </script>
 
 <template>
-    <!-- NOTE: Normal delete -->
-<div v-if="deleteItem" class="fixed inset-0 flex items-center justify-center z-50 bg-gray-500 bg-opacity-75 backdrop-blur confirm-dialog ">
-    <div class="relative px-4 min-h-screen md:flex md:items-center md:justify-center">
-        <div class=" opacity-25 w-full h-full absolute z-10 inset-0"></div>
-        <div class="bg-white rounded-lg md:max-w-md md:mx-auto p-4 fixed inset-x-0 bottom-0 z-50 mb-4 mx-4 md:relative shadow-lg">
-            <div class="md:flex items-center">
-                <div class="rounded-full border border-gray-300 flex items-center justify-center w-16 h-16 flex-shrink-0 mx-auto">
-                <i class="bx bx-error text-3xl">
-                &#9888;
-                </i>
-                </div>
-                <div class="mt-4 md:mt-0 md:ml-6 text-center md:text-left">
-                <p class="font-bold">Warning!</p>
-                <p class="itbkk-message text-sm text-gray-700 mt-1">
-                    Do you want to delete the <strong>{{ deleteItem.name }}</strong> status?
-                </p>
-                </div>
-            </div>
-            <div class="itbkk-button-action text-center md:text-right mt-4 md:flex md:justify-end">
-                <button @click="confirmHandle" id="confirm-delete-btn" class="itbkk-button-confirm block w-full md:inline-block md:w-auto px-4 py-3 md:py-2 bg-red-200 text-red-700 rounded-lg font-semibold text-sm md:ml-2 md:order-2">
-                    Confirm
-                </button>
-                <button @click="closeHandle" id="confirm-cancel-btn" class="itbkk-button-cancel block w-full md:inline-block md:w-auto px-4 py-3 md:py-2 bg-gray-200 rounded-lg font-semibold text-sm mt-4 md:mt-0 md:order-1">
-                    Cancel
-                </button>
-            </div>
+  <AppModal v-if="deleteItem" title="Warning!" size="sm" @close="closeHandle">
+    <div class="confirm-dialog space-y-4">
+      <div class="flex items-start space-x-4">
+        <div class="w-12 h-12 rounded-full bg-red-50/50 border border-red-100 flex items-center justify-center flex-shrink-0 text-red-600 text-2xl font-bold">
+          &#9888;
         </div>
+        <div class="flex-1 min-w-0">
+          <p class="itbkk-message text-sm text-[var(--color-text-muted)] leading-relaxed">
+            Do you want to delete the <strong class="text-[var(--color-text)]">{{ deleteItem.name }}</strong> status?
+          </p>
+        </div>
+      </div>
     </div>
-</div>
+
+    <template #footer>
+      <div class="itbkk-button-action flex justify-end gap-3 w-full">
+        <button 
+          @click="confirmHandle" 
+          id="confirm-delete-btn" 
+          class="itbkk-button-confirm px-5 py-2.5 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl shadow-md hover:shadow-lg transition-all"
+        >
+          Confirm
+        </button>
+        <button 
+          @click="closeHandle" 
+          id="confirm-cancel-btn" 
+          class="itbkk-button-cancel px-5 py-2.5 text-sm font-semibold text-[var(--color-text-muted)] bg-[var(--color-surface-muted)] border border-[var(--color-border)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-all"
+        >
+          Cancel
+        </button>
+      </div>
+    </template>
+  </AppModal>
 </template>

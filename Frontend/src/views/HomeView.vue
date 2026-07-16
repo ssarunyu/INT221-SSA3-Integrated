@@ -11,7 +11,7 @@
   import router from "@/router"
   import { useRoute } from "vue-router"
   import Toast from "@/components/Toast.vue"
-  import { styleStatus } from "@/lib/styleStatus"
+  import StatusBadge from "@/components/StatusBadge.vue"
 
   // Components
   import DeletePopup from "@/components/DeletePopup.vue"
@@ -250,6 +250,7 @@ import Navbar from "@/components/Navbar.vue"
 
   const canEditBoard = computed(() => {
     // owner, write access can CRUD in board
+    if (!boardDetail.value) return false
     return (
       boardDetail.value === userAuthItem.id ||
       boardDetail.value.accessRight === "WRITE" ||
@@ -274,194 +275,206 @@ import Navbar from "@/components/Navbar.vue"
     @close="deletePopupStatus = false"
     @confirm="deleteConfirm()"
   />
-  <div class="w-full min-h-screen bg-gradient-to-r from-[#ffffff] to-[#bbe6ff]">
+
+  <div class="w-full min-h-screen pb-12 bg-ocean-50/40 font-outfit">
     <!-- Nav -->
     <Navbar />
-    <!-- Board name -->
-    <div class="flex justify-center items-center bg-white my-5">
-      <h1 v-if="boardDetail" class="text-3xl font-bold p-5 text-[#63BAC4]">{{ boardDetail.boardName }}</h1>
-    </div>
-    <div class="flex flex-col px-5 space-y-4">
-      <!-- Filter -->
-      <!-- <div class="flex">
-                <div class="itbkk-status-filter dropdown dropdown-bottom">
-                    <div tabindex="0" role="button" class="m-1 btn">Filter Tasks</div>
-                    <ul tabindex="0" class="dropdown-content z-[1] menu p-2 shadow bg-white rounded-box w-52">
-                        <div class="flex justify-end w-full my-2 text-blue-500 underline">
-                            <p class="cursor-pointer" @click="clearFilter">Clear all</p>
-                        </div>
-                        <div v-for="status in allStatusArr" class="flex justify-between p-2 duration-300 rounded hover:bg-gray-100 ">
-                            <button class="itbkk-status-choice" @click="submitFilter(status.name)">{{ status.name }}</button> 
-                        </div>
-                    </ul>
-                </div>
-                <div class="flex items-center ml-4 space-x-3">
-                    <div v-for="status in filterSelect" class="px-5 py-2 bg-blue-200 rounded">
-                        {{ status }}
-                        <font-awesome-icon class="cursor-pointer" @click="removeFilter(status)" icon="fa-solid fa-xmark" />
-                    </div>
-                </div>
-            </div> -->
-      <!-- Status Page button and Toggle visibility button on the same line -->
-      <div class="flex items-center justify-center">
-        <!-- Collab manage -->
-        <button
-          class="itbkk-manage-collaborator px-5 py-3 rounded-lg cursor-pointer itbkk-manage-status duration-300 bg-[#63BAC4] hover:bg-[#5cadb6] text-white transition-transform hover:scale-95"
-          @click="router.push({ name: 'Collab' })"
-        >
-          <p>Manage Collaborator</p>
-        </button>
-        <!-- Status Setting Button -->
-        <div
-          class="px-5 py-3 rounded-lg cursor-pointer itbkk-manage-status duration-300 bg-[#63BAC4] hover:bg-[#5cadb6] text-white transition-transform hover:scale-95 mx-5"
-          @click="router.push({ name: 'StatusView' })"
-        >
-          Status Setting
+
+    <div class="px-6 py-6 mx-auto max-w-7xl">
+      
+      <!-- Back to boards button -->
+      <button 
+        @click="router.push({ name: 'Board' })"
+        class="flex items-center mb-6 space-x-2 text-sm font-semibold transition-colors text-ocean-700 hover:text-ocean-900 group"
+      >
+        <svg class="w-5 h-5 transition-transform transform group-hover:-translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+        <span>Back to Boards</span>
+      </button>
+
+      <!-- Board Header Box (Glassmorphic) -->
+      <div class="flex flex-col gap-6 p-6 mb-8 bg-white border shadow-sm border-ocean-100 rounded-3xl md:p-8 md:flex-row md:items-center md:justify-between">
+        <div>
+          <div class="flex items-center space-x-2.5 mb-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-ocean-500 animate-pulse"></span>
+            <span class="text-xs font-bold tracking-widest uppercase text-ocean-600">Active Workspace</span>
+          </div>
+          <h1 v-if="boardDetail" class="text-3xl font-extrabold tracking-tight text-gray-900">
+            {{ boardDetail.boardName }}
+          </h1>
         </div>
 
-        <!-- Toggle visibility button -->
-        <div
-          v-if="boardDetail"
-          class="relative flex items-center space-x-2 bg-[#63BAC4] px-5 py-3 rounded-lg duration-300 transition-transform hover:scale-95 text-white"
-        >
+        <!-- Management Buttons & Visibility Toggle -->
+        <div class="flex flex-wrap items-center gap-4">
+          <!-- Collab manage -->
           <button
-            class="w-12 h-6 transition duration-200 bg-gray-300 rounded-full cursor-pointer itbkk-board-visibility disabled disabled:cursor-not-allowed"
-            :class="{ 'bg-green-500': !isPrivate }"
-            :disabled="!canEditBoard"
-            @click="changeVisi"
+            class="itbkk-manage-collaborator flex items-center space-x-2 px-4 py-2.5 bg-ocean-50 hover:bg-ocean-100 text-ocean-700 font-bold rounded-xl transition-all duration-300 hover:scale-[0.98]"
+            @click="router.push({ name: 'Collab' })"
           >
-            <div
-              class="w-6 h-6 transition duration-200 transform bg-white rounded-full shadow-md"
-              :style="
-                isPrivate
-                  ? 'transform: translateX(0)'
-                  : 'transform: translateX(100%)'
-              "
-            ></div>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <span>Collaborators</span>
           </button>
-          <p class="ml-3">{{ isPrivate ? "Private" : "Public" }} Board</p>
+
+          <!-- Status Setting Button -->
+          <button
+            class="itbkk-manage-status flex items-center space-x-2 px-4 py-2.5 bg-ocean-50 hover:bg-ocean-100 text-ocean-700 font-bold rounded-xl transition-all duration-300 hover:scale-[0.98]"
+            @click="router.push({ name: 'StatusView' })"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span>Status Settings</span>
+          </button>
+
+          <!-- Toggle Board Visibility -->
+          <div
+            v-if="boardDetail"
+            class="flex items-center px-4 py-2 space-x-3 border bg-ocean-50 border-ocean-100 rounded-xl"
+          >
+            <button
+              class="relative w-10 h-5 transition duration-200 bg-gray-200 rounded-full cursor-pointer itbkk-board-visibility disabled:opacity-50 disabled:cursor-not-allowed"
+              :class="{ 'bg-teal-500': !isPrivate }"
+              :disabled="!canEditBoard"
+              @click="changeVisi"
+            >
+              <div
+                class="w-4 h-4 transition duration-200 transform bg-white rounded-full shadow-sm absolute top-0.5 left-0.5"
+                :style="
+                  isPrivate
+                    ? 'transform: translateX(0)'
+                    : 'transform: translateX(20px)'
+                "
+              ></div>
+            </button>
+            <span class="text-xs font-bold tracking-wide uppercase text-ocean-950">
+              {{ isPrivate ? "Private" : "Public" }}
+            </span>
+          </div>
         </div>
       </div>
-      <!-- Head of table -->
-      <div
-        class="flex items-center justify-between px-4 py-3 bg-white rounded-full shadow-sm mx-20"
-      >
-        <p class="flex-1 text-center">Title</p>
-        <p class="flex-1 text-center">Assignees</p>
-        <div class="flex items-center justify-center flex-1 space-x-1">
-          <p>Status</p>
-          <!-- Icon for sorting (ถ้าจำเป็น) -->
-          <!-- <div @click="changeSortStage()" class="p-2 transition duration-300 cursor-pointer"> -->
-          <!-- <font-awesome-icon class="itbkk-status-sort" v-if="sortIcon" :icon="sortIcon" /> -->
-          <!-- </div> -->
-        </div>
-      </div>
-      <!-- Add task button -->
-      <div class="flex flex-col items-center justify-center w-full space-y-5">
+
+      <!-- Add Task Button -->
+      <div class="flex items-center justify-between mb-6">
+        <h3 class="text-xl font-bold text-gray-900">Task Board</h3>
         <button
           @click="router.push({ name: 'AddTask' })"
-          class="w-1/2 p-2 duration-300 rounded-lg cursor-pointer itbkk-button-add disabled disabled:cursor-not-allowed text-white bg-[#63BAC4] hover:bg-[#39a3b1] hover:text-white shadow-inner"
+          class="itbkk-button-add flex items-center space-x-2 px-5 py-3 bg-ocean-600 hover:bg-ocean-700 disabled:bg-ocean-200 disabled:cursor-not-allowed text-white font-bold rounded-xl shadow-md hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0"
           :disabled="!canEditBoard"
         >
-          + Add New Task
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Add New Task</span>
         </button>
-        <Toast :toastObject="toastHandle" @close="toastHandle.status = false" />
+      </div>
+
+      <Toast :toastObject="toastHandle" @close="toastHandle.status = false" />
+
+      <!-- Head of table / Table Header -->
+      <div class="items-center justify-between hidden px-6 py-4 text-xs font-bold tracking-wider text-gray-400 uppercase bg-white border shadow-xs md:flex border-ocean-100 rounded-t-2xl">
+        <div class="w-16 text-center">ID</div>
+        <div class="flex-1 pl-4">Title</div>
+        <div class="w-64 text-left">Assignee</div>
+        <div class="w-48 text-center">Status</div>
+        <div class="w-16 text-center">Action</div>
+      </div>
+
+      <!-- Task items list -->
+      <div v-if="allTasks && allTasks.length > 0" class="overflow-hidden bg-white border border-t-0 divide-y divide-gray-100 shadow-sm md:border-t border-ocean-100 rounded-b-2xl md:rounded-t-none rounded-2xl">
         <div
-          v-if="allTasks && allTasks.length > 0"
-          class="flex flex-col items-center w-full space-y-5"
+          v-for="item in allTasks"
+          :key="item.id"
+          class="flex flex-col justify-between gap-4 p-6 transition-colors itbkk-item group md:flex-row md:items-center md:px-6 md:py-4 hover:bg-ocean-50/20"
         >
-          <!-- Each element -->
-          <div
-            v-for="item in allTasks"
-            :key="item.id"
-            class="relative flex items-center justify-between w-[90%] max-w-[1400px] p-3 rounded-md shadow-md itbkk-item bg-white"
-          >
-            <div
-              class="absolute left-0 w-1 h-10"
-              :class="`bg-[${item.status.statusColor}]`"
-            ></div>
-            <div class="flex items-center space-x-3">
-              <div>
-                <div class="dropdown itbkk-button-action">
-                  <p
-                    tabindex="0"
-                    role="button"
-                    class="m-1 text-2xl font-bold border-none shadow-md btn"
-                  >
-                    :
-                  </p>
-                  <ul
-                    tabindex="0"
-                    class="dropdown-content z-[1] menu p-2 shadow bg-[#ffe9ee] rounded-box w-40"
-                  >
-                    <!-- NOTE: Edit must send params -->
-                    <li>
-                      <button
-                        class="px-2 py-1 text-sm text-white bg-blue-400 rounded-md shadow-xs itbkk-button-edit disabled disabled:cursor-not-allowed hover:bg-blue-700"
-                        @click="
-                          router.push({
-                            name: 'EditTask',
-                            params: { taskId: item.id },
-                          })
-                        "
-                        :disabled="!canEditBoard"
-                      >
-                        Edit
-                      </button>
-                    </li>
-                    <li>
-                      <button
-                        class="px-2 py-1 mt-2 text-sm text-white bg-red-400 rounded-md shadow-xs itbkk-button-delete disabled disabled:cursor-not-allowed hover:bg-red-700"
-                        @click="openDeletePopup(item.id)"
-                        :disabled="!canEditBoard"
-                      >
-                        Delete
-                      </button>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-              <p class="text-xl font-bold">
-                {{ item.id }}
-              </p>
-              <div class="w-full">
-                <p
-                  @click="
-                    router.push({
-                      name: 'TaskDetail',
-                      params: { detailId: item.id },
-                    })
-                  "
-                  class="text-xl font-bold break-all duration-200 cursor-pointer itbkk-title hover:text-gray-700"
-                >
-                  {{ item.title }}
-                </p>
-                <p
-                  class="text-sm text-gray-500 itbkk-assignees"
-                  :class="item.assignees === null ? 'italic text-gray-500' : ''"
-                >
-                  Assignees :
-                  {{ item.assignees === null ? "Unassigned" : item.assignees }}
-                </p>
-              </div>
+          <!-- Task ID (Visible on Mobile too) -->
+          <div class="flex items-center justify-between md:justify-center md:w-16">
+            <span class="text-sm font-bold text-ocean-700 bg-ocean-50 px-2.5 py-1 rounded-lg">
+              #{{ item.id }}
+            </span>
+            <div class="md:hidden">
+              <StatusBadge :status="item.status" compact />
             </div>
-            <div>
-              <p
-                class="px-4 py-2 rounded shadow-md itbkk-status"
-                :style="{ backgroundColor: item.status.statusColor }"
+          </div>
+
+          <!-- Title and Info -->
+          <div class="flex-1 md:pl-4">
+            <h4
+              @click="router.push({ name: 'TaskDetail', params: { detailId: item.id } })"
+              class="text-base font-bold text-gray-900 break-all transition-colors cursor-pointer itbkk-title hover:text-ocean-600"
+            >
+              {{ item.title }}
+            </h4>
+          </div>
+
+          <!-- Assignee -->
+          <div class="flex items-center space-x-2 text-sm text-gray-600 md:w-64">
+            <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+            <span class="font-medium itbkk-assignees" :class="item.assignees === null ? 'italic text-gray-400' : 'text-gray-700'">
+              {{ item.assignees === null ? "Unassigned" : item.assignees }}
+            </span>
+          </div>
+
+          <!-- Status (Desktop Only) -->
+          <div class="justify-center hidden md:flex md:w-48">
+            <StatusBadge :status="item.status" class="itbkk-status" />
+          </div>
+
+          <!-- Action Dropdown -->
+          <div class="flex justify-end md:w-16 md:justify-center">
+            <div class="dropdown dropdown-left md:dropdown-end itbkk-button-action">
+              <label tabindex="0" class="btn btn-ghost btn-circle btn-sm hover:bg-ocean-50">
+                <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                </svg>
+              </label>
+              <ul
+                tabindex="0"
+                class="dropdown-content menu p-1.5 shadow-lg bg-white border border-gray-100 rounded-xl w-32 z-10"
               >
-                {{ item.status.name }}
-              </p>
+                <li>
+                  <button
+                    class="flex items-center px-3 py-2 space-x-2 text-sm text-gray-700 rounded-lg itbkk-button-edit hover:bg-ocean-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    @click="router.push({ name: 'EditTask', params: { taskId: item.id } })"
+                    :disabled="!canEditBoard"
+                  >
+                    <span>Edit</span>
+                  </button>
+                </li>
+                <li>
+                  <button
+                    class="flex items-center px-3 py-2 space-x-2 text-sm text-red-600 rounded-lg itbkk-button-delete hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    @click="openDeletePopup(item.id)"
+                    :disabled="!canEditBoard"
+                  >
+                    <span>Delete</span>
+                  </button>
+                </li>
+              </ul>
             </div>
           </div>
         </div>
-        <div
-          v-else
-          class="w-3/4 flex justify-center items-center p-6 mb-4 border border-gray-300 rounded-lg shadow-sm bg-gray-200/50"
-        >
-          <p class="text-gray-500">No Task</p>
-        </div>
       </div>
+
+      <!-- No tasks empty state -->
+      <div
+        v-else
+        class="flex flex-col items-center justify-center p-12 text-center bg-white border border-dashed shadow-xs border-ocean-200 rounded-2xl"
+      >
+        <div class="p-4 mb-4 rounded-full bg-ocean-50 text-ocean-600">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+        </div>
+        <h4 class="mb-1 text-lg font-bold text-gray-900">No Tasks Found</h4>
+        <p class="max-w-sm mb-6 text-sm text-gray-500">This board doesn't have any tasks yet. Create one above to start tracking your work!</p>
+      </div>
+
     </div>
   </div>
 </template>

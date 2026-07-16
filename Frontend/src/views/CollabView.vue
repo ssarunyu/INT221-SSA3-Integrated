@@ -155,136 +155,167 @@
     @open="showAddCollab = true"
     @close="closeAddCollab"
   />
-  <div class="w-full h-screen bg-gradient-to-r from-[#ffffff] to-[#bbe6ff]">
-    <div
-      class="flex items-center justify-between p-5 mb-10 bg-gradient-to-r from-[#4195CC] to-[#155a88] text-white rounded-b-lg shadow-lg"
-    >
-      <router-link :to="{ name: 'Home' }">
-        <div
-          class="flex items-center space-x-2 font-mono text-xl font-bold transition-transform hover:scale-105"
-        >
-          <img
-            src="../assets/back.svg"
-            alt="back"
-            class="w-12 h-12 transition-transform hover:scale-105"
-          />
-          &nbspBoard
-        </div>
-      </router-link>
-    </div>
+  <div class="w-full min-h-screen bg-ocean-50/40 font-outfit pb-12">
+    <!-- Header with Nav -->
+    <Navbar />
 
-    <div
-      class="w-full max-w-3xl p-6 mx-auto bg-white border border-gray-200 rounded-lg shadow-xl"
-    >
-      <h1 class="mb-6 text-2xl font-bold text-gray-800 itbkk-board-name">
-        {{ boardDetail.boardName }}
-      </h1>
-
-      <button
-        :disabled="!userIsOwner"
-        class="px-4 py-2 mb-6 text-white transition bg-green-500 rounded-lg shadow-md itbkk-collaborator-add hover:bg-green-600 disabled:bg-green-300 disabled:cursor-not-allowed"
-        @click="openAddCollab"
+    <div class="max-w-3xl mx-auto px-6 py-6">
+      
+      <!-- Back to Board button -->
+      <button 
+        @click="router.push({ name: 'Home', params: { boardId: route.params.boardId } })"
+        class="flex items-center space-x-2 text-sm font-semibold text-ocean-700 hover:text-ocean-900 mb-6 transition-colors group"
       >
-        Add Collaborator
+        <svg class="w-5 h-5 transform group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+        <span>Back to Board</span>
       </button>
 
-      <div v-if="collabDetail.length > 0">
-        <div
-          v-for="collaborator in collabDetail"
-          :key="collaborator.email"
-          class="flex items-center justify-between p-4 mb-4 bg-white border border-gray-300 rounded-lg shadow-sm itbkk-item"
-        >
-          <div class="w-full flex justify-between items-center">
-            <div>
-              <p class="font-medium text-gray-800 itbkk-name">
-                {{ collaborator.name }} 
-                <span
-                v-if="collaborator.status"
-                :class="collaborator.status === 'PENDING_INVITE' ? 'text-yellow-500' : 'text-green-500'">
-                  {{ collaborator.status === 'ACTIVE' ? 'Collaborator' : '(Pending Invite)' }}
-                </span>
-              </p>
-              <p class="text-gray-600">
-                {{ collaborator.email }}
-              </p>
-            </div>
-            <div v-if="!userIsOwner">
-              <p>{{ collaborator.accessRight }}</p>
-            </div>
+      <!-- Main Card -->
+      <div class="bg-white border border-ocean-100 rounded-3xl p-6 md:p-8 shadow-sm">
+        
+        <!-- Header -->
+        <div class="flex items-start justify-between mb-6 pb-4 border-b border-gray-100">
+          <div>
+            <h1 class="text-2xl font-extrabold text-gray-900 tracking-tight itbkk-board-name">
+              {{ boardDetail.boardName }}
+            </h1>
+            <p class="text-sm text-gray-500 mt-1">Manage collaborators and board access rights</p>
           </div>
+        </div>
 
-          <div
-            v-if="userIsOwner"
-            class="px-3 py-1 mx-4 bg-white itbkk-access-right"
+        <!-- Action Bar -->
+        <div class="flex items-center justify-between mb-6">
+          <button
+            :disabled="!userIsOwner"
+            class="itbkk-collaborator-add flex items-center space-x-2 px-4 py-2.5 bg-ocean-600 hover:bg-ocean-700 disabled:bg-ocean-200 text-white font-bold rounded-xl shadow-sm disabled:cursor-not-allowed transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0"
+            @click="openAddCollab"
           >
-            <select
-              v-model="collaborator.newAccessRight"
-              @change="openChangeAccess(collaborator)"
-              class="p-1 pr-8 border border-gray-300 rounded-md"
-            >
-              <option value="READ">READ</option>
-              <option value="WRITE">WRITE</option>
-            </select>
-          </div>
-
-          <ChangePermission
-            v-if="showChangeAccess"
-            :data="selectedCollab"
-            :newAccessRight="collaborator.newAccessRight"
-            @close="closeChangeAccess"
-          />
+            <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+            </svg>
+            <span>Add Collaborator</span>
+          </button>
 
           <button
-            v-if="userIsOwner"
-            class="px-4 py-2 text-white transition bg-red-500 rounded-md shadow-sm itbkk-collab-remove hover:bg-red-600"
-            @click="openRemoveModal(collaborator)"
+            v-if="userIsCollaborator"
+            class="itbkk-collab-leave px-4 py-2.5 border border-red-200 hover:bg-red-50 text-red-600 font-bold rounded-xl transition-all duration-300"
+            @click="leaveBoard"
           >
-            Remove
+            Leave Board
+          </button>
+        </div>
+
+        <!-- Collaborators list -->
+        <div v-if="collabDetail.length > 0" class="space-y-4">
+          <div
+            v-for="collaborator in collabDetail"
+            :key="collaborator.email"
+            class="itbkk-item flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white border border-ocean-100 hover:border-ocean-200 rounded-2xl shadow-xs transition-colors gap-4"
+          >
+            <div class="flex-1 flex justify-between items-center">
+              <div>
+                <p class="font-bold text-gray-900 itbkk-name flex items-center gap-2">
+                  {{ collaborator.name }} 
+                  <span
+                    v-if="collaborator.status"
+                    class="text-[11px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider"
+                    :class="collaborator.status === 'PENDING_INVITE' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-teal-50 text-teal-700 border border-teal-200'"
+                  >
+                    {{ collaborator.status === 'ACTIVE' ? 'Collaborator' : 'Pending' }}
+                  </span>
+                </p>
+                <p class="text-sm text-gray-500 mt-0.5">
+                  {{ collaborator.email }}
+                </p>
+              </div>
+              
+              <!-- Access display (for Non-owners) -->
+              <div v-if="!userIsOwner" class="px-2.5 py-1 bg-ocean-50 text-ocean-700 rounded-lg text-xs font-bold tracking-wide">
+                {{ collaborator.accessRight }}
+              </div>
+            </div>
+
+            <!-- Access Selection (for Owners) -->
+            <div v-if="userIsOwner" class="flex items-center space-x-3">
+              <div class="itbkk-access-right">
+                <select
+                  v-model="collaborator.newAccessRight"
+                  @change="openChangeAccess(collaborator)"
+                  class="select select-sm select-bordered w-28 bg-white text-sm font-semibold rounded-lg focus:outline-none focus:border-ocean-500"
+                >
+                  <option value="READ">READ</option>
+                  <option value="WRITE">WRITE</option>
+                </select>
+              </div>
+
+              <button
+                class="itbkk-collab-remove btn btn-ghost btn-sm text-red-500 hover:bg-red-50 hover:text-red-700 rounded-lg"
+                @click="openRemoveModal(collaborator)"
+              >
+                Remove
+              </button>
+            </div>
+
+            <ChangePermission
+              v-if="showChangeAccess"
+              :data="selectedCollab"
+              :newAccessRight="collaborator.newAccessRight"
+              @close="closeChangeAccess"
+            />
+          </div>
+        </div>
+
+        <div
+          v-else
+          class="itbkk-item flex flex-col items-center justify-center p-8 bg-gray-50 border border-dashed border-gray-200 rounded-2xl text-center"
+        >
+          <div class="p-3 bg-gray-100 rounded-full text-gray-400 mb-3">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+          </div>
+          <p class="text-sm font-medium text-gray-500">No collaborators added yet.</p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Remove Modal -->
+    <div
+      v-if="showRemoveModal"
+      class="fixed inset-0 flex items-center justify-center bg-gray-900/60 backdrop-blur-xs z-50 p-4"
+    >
+      <div class="w-full max-w-md p-6 bg-white border border-gray-100 rounded-3xl shadow-2xl animate-fade-in">
+        <div class="flex items-center space-x-3 mb-4">
+          <div class="p-2 bg-red-50 text-red-600 rounded-full">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          <h2 class="text-xl font-bold text-gray-900">Remove Collaborator</h2>
+        </div>
+        <p v-if="errorMessage" class="text-sm text-red-600 mb-4 bg-red-50 p-2.5 rounded-lg">{{ errorMessage }}</p>
+        <p class="text-gray-600 text-sm mb-6 itbkk-message leading-relaxed">
+          Are you sure you want to remove <strong class="text-gray-900">{{ collabToRemoveName }}</strong> from this board?
+        </p>
+        <div class="flex justify-end space-x-3">
+          <button
+            class="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-xl transition-all"
+            @click="closeRemoveModal"
+          >
+            Cancel
+          </button>
+          <button
+            class="px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl transition-all"
+            @click="confirmRemove"
+          >
+            Confirm
           </button>
         </div>
       </div>
-
-      <div
-        v-else
-        class="flex items-center justify-center p-6 mb-4 border border-gray-300 rounded-lg shadow-sm bg-gray-200/50 itbkk-item"
-      >
-        <p class="text-center text-gray-500">No Collaborator</p>
-      </div>
-
-      <button
-        v-if="userIsCollaborator"
-        class="px-4 py-2 text-white transition bg-red-500 rounded-md shadow-sm itbkk-collab-leave hover:bg-red-600"
-        @click="leaveBoard"
-      >
-        Leave Board
-      </button>
-
-      <div
-        v-if="showRemoveModal"
-        class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50"
-      >
-        <div class="w-full max-w-md p-6 bg-white rounded-lg shadow-lg">
-          <h2 class="mb-4 text-lg font-bold">Remove Collaborator</h2>
-          <p v-if="errorMessage">{{ errorMessage }}</p>
-          <p class="mb-6 itbkk-message">
-            Do you want to remove <strong>{{ collabToRemoveName }}</strong> from the board?
-          </p>
-          <div class="flex justify-end space-x-4">
-            <button
-              class="px-4 py-2 text-white transition bg-red-500 rounded-md hover:bg-red-600"
-              @click="closeRemoveModal"
-            >
-              Cancel
-            </button>
-            <button
-              class="px-4 py-2 text-white transition bg-green-500 rounded-md hover:bg-green-600"
-              @click="confirmRemove"
-            >
-              Confirm
-            </button>
-          </div>
-        </div>
-      </div>
     </div>
+
   </div>
 </template>

@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRoute } from 'vue-router';
 
 import { defineEmits, defineProps } from 'vue'
+import AppModal from "./AppModal.vue";
 
 const props = defineProps({
     isPrivate: Boolean // fix type
@@ -21,24 +22,28 @@ const cancelBoard = () => {
 </script>
 
 <template>
-    <div class="itbkk-modal-alert fixed inset-0 bg-gray-500 bg-opacity-50 backdrop-blur-sm flex items-center justify-center z-50">
-        <div class="bg-white p-6 rounded-lg shadow-lg w-96">
-            <h2 class="text-xl font-bold mb-4">Confirm Visibility Change</h2>
-            <p class="mb-5 text-gray-600">
-                <p class="itbkk-message">Do you want to change board visibility to <span class="font-bold">{{ isPrivate ? 'public' : 'private' }}</span>?</p>
-                <!-- Should couter from home page because it's change opposite -->
-                
-            </p>
-            <div class="flex justify-end space-x-3">
-                <button @click="cancelBoard"
-                    class="itbkk-button-cancel bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded">
-                    Cancel
-                </button>
-                <button @click="confirmBoard"
-                    class="itbkk-button-confirm bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded">
-                    Confirm
-                </button>
-            </div>
-        </div>
+  <AppModal title="Confirm Visibility Change" size="sm" @close="cancelBoard">
+    <div class="itbkk-modal-alert space-y-4">
+      <p class="itbkk-message text-sm text-[var(--color-text-muted)] leading-relaxed">
+        Do you want to change the board visibility to <strong class="text-[var(--color-text)]">{{ isPrivate ? 'public' : 'private' }}</strong>?
+      </p>
     </div>
+
+    <template #footer>
+      <div class="flex justify-end gap-3 w-full">
+        <button 
+          @click="confirmBoard"
+          class="itbkk-button-confirm px-5 py-2.5 text-sm font-semibold text-white bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] rounded-xl shadow-md hover:shadow-lg transition-all"
+        >
+          Confirm
+        </button>
+        <button 
+          @click="cancelBoard"
+          class="itbkk-button-cancel px-5 py-2.5 text-sm font-semibold text-[var(--color-text-muted)] bg-[var(--color-surface-muted)] border border-[var(--color-border)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-all"
+        >
+          Cancel
+        </button>
+      </div>
+    </template>
+  </AppModal>
 </template>

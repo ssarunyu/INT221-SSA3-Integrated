@@ -1,9 +1,10 @@
 <script setup>
-import { styleStatus } from '@/lib/styleStatus';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { getData } from '@/lib/fetchMethod';
 import { ref, onMounted, watch } from 'vue';
 import router from '@/router';
 import { useRoute } from 'vue-router';
+import AppModal from "./AppModal.vue";
 
 const route = useRoute()
 
@@ -37,49 +38,55 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div v-if="item" class="fixed z-10 inset-0 overflow-y-auto">
-    <div class="flex items-center justify-center h-screen">
-      <div class="fixed inset-0 bg-gray-500 bg-opacity-75 backdrop-blur"></div>
-      <div class="itbkk-modal-task relative bg-white p-10 rounded-lg shadow-xl w-[70%]">
-        <h1 class="itbkk-title text-2xl font-bold break-all">
+  <AppModal v-if="item" title="Task Details" size="lg" @close="router.push({ name : 'Home' })">
+    <div class="itbkk-modal-task space-y-6">
+      <div>
+        <h1 class="itbkk-title text-2xl font-extrabold text-[var(--color-text)] break-all leading-tight">
           {{ item.title }}
         </h1>
-        <hr class="h-px my-4 bg-gray-200 border-0">
-        <div class="flex flex-col mt-5 space-y-5">
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="space-y-4">
           <div>
-            <p class="font-lg font-bold">Description</p>
-            <p class="itbkk-description rounded break-all" :class="item.description === null ? 'text-gray-500 italic' : ''">
+            <label class="block text-xs font-bold text-[var(--color-text-muted)] uppercase tracking-wider mb-1">Description</label>
+            <p class="itbkk-description text-sm text-[var(--color-text)] bg-[var(--color-surface-muted)] p-4 rounded-xl border border-[var(--color-border)] min-h-24 break-all" :class="item.description === null ? 'text-[var(--color-text-muted)] italic' : ''">
               {{ item.description === null ? 'No Description Provided' : item.description }}
             </p>
           </div>
           <div>
-            <p class="text-lg font-bold">Assignees</p>
-            <p class="itbkk-assignees" :class="item.assignees === null ? 'text-gray-500 italic' : ''">
+            <label class="block text-xs font-bold text-[var(--color-text-muted)] uppercase tracking-wider mb-1">Assignees</label>
+            <p class="itbkk-assignees text-sm text-[var(--color-text)] bg-[var(--color-surface-muted)] px-4 py-3 rounded-xl border border-[var(--color-border)]" :class="item.assignees === null ? 'text-[var(--color-text-muted)] italic' : ''">
               {{ item.assignees === null ? 'Unassigned' : item.assignees }}
             </p>
           </div>
+        </div>
+
+        <div class="space-y-4">
           <div>
-            <p class="text-lg font-bold">Status</p>
-            <p class="itbkk-status px-5 py-1 w-[7rem] rounded text-center shadow-md"
-            :style="{ backgroundColor: item.status.statusColor }">
-              {{ item.status.name }}
-            </p>
+            <label class="block text-xs font-bold text-[var(--color-text-muted)] uppercase tracking-wider mb-1">Status</label>
+            <div class="inline-flex">
+              <StatusBadge :status="item.status" class="itbkk-status" />
+            </div>
           </div>
-        </div>
-        <hr class="h-px my-5 bg-gray-200 border-0">
-        <div>
-            <p class="text-lg font-bold">Time Details</p>
-            <p class="itbkk-timezone"><strong>Timezone </strong>{{ Intl.DateTimeFormat().resolvedOptions().timeZone }}</p>
-            <p class="itbkk-created-on"><strong>Created on </strong>{{ item.createdOn }}</p>
-            <p class="itbkk-updated-on"><strong>Updated on </strong>{{ item.updatedOn }}</p>
-        </div>
-        <div class="mt-5">
-          <button class="bg-red-500 duration-200 hover:bg-red-600 text-white font-semibold px-4 py-2 rounded"
-          @click="router.push({ name : 'Home' })">
-            Close
-          </button>
+
+          <div class="p-4 bg-[var(--color-surface-muted)] border border-[var(--color-border)] rounded-xl space-y-2 text-xs text-[var(--color-text-muted)]">
+            <label class="block text-xs font-bold text-[var(--color-text-muted)] uppercase tracking-wider mb-1">Time Details</label>
+            <p class="itbkk-timezone flex justify-between"><strong>Timezone:</strong> <span>{{ Intl.DateTimeFormat().resolvedOptions().timeZone }}</span></p>
+            <p class="itbkk-created-on flex justify-between"><strong>Created on:</strong> <span>{{ item.createdOn }}</span></p>
+            <p class="itbkk-updated-on flex justify-between"><strong>Updated on:</strong> <span>{{ item.updatedOn }}</span></p>
+          </div>
         </div>
       </div>
     </div>
-  </div>
+
+    <template #footer>
+      <button 
+        class="px-5 py-2.5 text-sm font-semibold text-[var(--color-text-muted)] bg-[var(--color-surface-muted)] border border-[var(--color-border)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-all"
+        @click="router.push({ name : 'Home' })"
+      >
+        Close
+      </button>
+    </template>
+  </AppModal>
 </template>

@@ -39,7 +39,7 @@ public class WebSecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity httpSecurity) throws Exception {
         httpSecurity.csrf(csrf -> csrf.disable())
                 .authorizeRequests(authorize -> authorize
-                        .requestMatchers("/login", "/decode-token", "/token").permitAll()
+                        .requestMatchers("/login", "/decode-token", "/token", "/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.GET, "/v3/**").permitAll()
                         .requestMatchers("/v2/**").authenticated()
                         .requestMatchers("/v3/**").authenticated())

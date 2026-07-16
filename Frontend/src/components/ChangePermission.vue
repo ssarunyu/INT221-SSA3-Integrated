@@ -2,6 +2,7 @@
 import { onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { updateAccessRight } from '@/lib/fetchMethod';
+import AppModal from "./AppModal.vue";
 
 const route = useRoute()
 
@@ -37,27 +38,26 @@ const changeCollaboratorRights = async (collaboratorOid, newAccessRight) => {
 
 </script>
 <template>
-          <!-- Confirm change permission -->
-          <div class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-            <div class="bg-white rounded-lg shadow-lg w-96">
-              <div class="p-6">
-                <h2 class="text-lg font-semibold text-gray-800">Change Access Rights</h2>
-                <p class="mt-4 text-sm text-gray-600">
-                  Do you want to change access right of "{{ props.data.name }}" to "{{ props.data.newAccessRight }}"
-                </p>
-                <div class="flex items-center justify-end mt-6 gap-3">
-                  <button 
-                    class="px-4 py-2 text-sm font-medium text-gray-600 bg-gray-200 rounded-lg hover:bg-gray-300"
-                    @click="handleClose(props.data)">
-                    Cancel
-                  </button>
-                  <button 
-                    class="px-4 py-2 text-sm font-medium text-white bg-blue-500 rounded-lg hover:bg-blue-600"
-                    @click="changeCollaboratorRights(props.data.oid, props.data.newAccessRight)">
-                    Confirm
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
+  <AppModal title="Change Access Rights" size="sm" @close="handleClose(props.data)">
+    <div class="space-y-4">
+      <p class="text-sm text-[var(--color-text-muted)]">
+        Do you want to change the access rights of <strong class="text-[var(--color-text)]">"{{ props.data.name }}"</strong> to <span class="px-2 py-0.5 bg-[var(--color-primary-soft)] text-[var(--color-primary-hover)] font-bold rounded text-xs">{{ props.data.newAccessRight }}</span>?
+      </p>
+    </div>
+    
+    <template #footer>
+      <button 
+        class="px-5 py-2.5 text-sm font-semibold text-white bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] rounded-xl shadow-md hover:shadow-lg transition-all"
+        @click="changeCollaboratorRights(props.data.oid, props.data.newAccessRight)"
+      >
+        Confirm
+      </button>
+      <button 
+        class="px-5 py-2.5 text-sm font-semibold text-[var(--color-text-muted)] bg-[var(--color-surface-muted)] border border-[var(--color-border)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-all"
+        @click="handleClose(props.data)"
+      >
+        Cancel
+      </button>
+    </template>
+  </AppModal>
 </template>
